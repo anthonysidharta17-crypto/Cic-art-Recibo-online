@@ -5,3 +5,16 @@ body{margin:0;background:#080b12}.c{box-sizing:border-box;max-width:520px;min-he
 .c form{display:grid;gap:12px;margin:16px 0}.c input:not([type=checkbox]),.c select{box-sizing:border-box;width:100%;padding:13px;border:0;border-radius:8px;font-size:16px}.c ul{list-style:none;padding:0}.c li{background:#ffffff14;border-radius:8px;padding:12px;margin:8px 0;overflow-wrap:anywhere}.c a{text-decoration:underline;cursor:pointer}.c-photo{width:100%}
 .c button.c-pick{background:#ffffff14;color:#fff;text-align:left;border:2px solid transparent}.c button.c-pick.on{background:#ffa133;color:#101b33}.c li.c-neg{border:2px solid #ff6f61}
 .c a{color:#fff}.c input[type=date]{min-height:46px;background:#fff;color:#101b33}
+.c-grid button{position:relative}.c-badge{position:absolute;top:-6px;right:14%;min-width:20px;padding:2px 6px;border-radius:999px;background:#ff6f61;color:#fff;font-size:12px;font-weight:700;line-height:1.2}
+.c .c-qty{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ffffff14;border-radius:8px;padding:8px 12px}.c .c-qty input[type=number]{width:90px;text-align:center}
+.c-pend{color:#ffa133}
+.c-intro{display:flex;flex-direction:column;align-items:center;justify-content:center}.c-intro img{width:min(78vw,340px)}.c-intro h1{animation:cfade 2.5s ease both}
+.c-bar{width:60%;max-width:260px;height:4px;border-radius:4px;background:#ffffff22;overflow:hidden;margin-top:24px}.c-bar i{display:block;height:100%;background:#ffa133;animation:cbar 15s linear forwards}
+@keyframes cbar{from{width:0}to{width:100%}}@keyframes cfade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.c label.c-chk{display:flex;align-items:center;gap:8px}.c button.c-big{display:block;width:100%;padding:20px;font-size:16px;margin:12px 0}.c button.c-wide{width:100%}.c button.c-pick.c-wide{margin:4px 0}
+.c .c-ver{opacity:.5;font-size:11px;text-align:center}
+.c button.c-danger{background:#b3261e;color:#fff}
+
+.c.c-intro{position:fixed;inset:0;z-index:50;width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.c-intro img{width:min(86vw,440px);height:auto;aspect-ratio:439/386;object-fit:contain;border-radius:28px}
+.c-intro h1{font-size:clamp(34px,11vw,56px);margin:22px 0 0}.c-brand img{height:auto}
