@@ -69,11 +69,15 @@ async function handle(req, env) {
   const supply = me.role === 'SUPPLY', mine = 'SELECT unit_id FROM supply_units WHERE user_id=?';
   const linked = supply ? (await all(mine, me.id)).map(x => x.unit_id) : [];
   const price = v => { if (String(v ?? '').trim() === '') return null; const n = Number(v); if (!(n >= 0 && n < 1e9)) fail('Preço inválido.'); return n; };
-  if (path === 'data') return json({ me,
+  // material por unidade (garagem): vale na unidade que tem linha de estoque dele; material sem nenhuma linha de estoque (cadastro antigo) vale para todas
+  const AVAIL = 'SELECT u.id unit_id, m.id material_id FROM units u CROSS JOIN materials m WHERE EXISTS(SELECT 1 FROM stock s WHERE s.unit_id=u.id AND s.material_id=m.id) OR NOT EXISTS(SELECT 1 FROM stock s WHERE s.material_id=m.id)';
+  const availFor = async () => { const rows = await all(AVAIL); return admin ? rows : supply ? rows.filter(r => linked.includes(r.unit_id)) : rows.filter(r => r.unit_id === me.unit_id); };
+  const matsFor = async () => { const ids = new Set((await availFor()).map(r => r.material_id)); return (await all(`SELECT ${admin ? '*' : 'id,name,measure'} FROM materials ORDER BY name`)).filter(m => admin || ids.has(m.id)); };
+  if (path === 'data') return json({ me, avail: await availFor(),
     links: admin ? await all('SELECT * FROM supply_units') : [],
     units: admin ? await all('SELECT * FROM units ORDER BY name') : supply ? await all(`SELECT * FROM units WHERE id IN (${mine})`, me.id) : await all('SELECT * FROM units WHERE id=?', me.unit_id),
     vehicles: admin ? await all('SELECT * FROM vehicles ORDER BY prefix') : await all('SELECT * FROM vehicles WHERE unit_id=? ORDER BY prefix', me.unit_id),
-    materials: await all(`SELECT ${admin ? '*' : 'id,name,measure'} FROM materials ORDER BY name`),
+    materials: await matsFor(),
     stock: admin ? await all('SELECT * FROM stock') : supply ? await all(`SELECT * FROM stock WHERE unit_id IN (${mine})`, me.id) : [],
     users: admin ? await all('SELECT id,name,email,role,unit_id,history,can_edit FROM users ORDER BY name')
       : supply ? await all(`SELECT id,name,email,unit_id FROM users WHERE role='EMPLOYEE' AND unit_id IN (${mine}) ORDER BY name`, me.id) : [],
@@ -106,10 +110,11 @@ async function handle(req, env) {
     if (path === 'units') await q('INSERT INTO units VALUES(?,?)', id, need(body.name, 'nome')).run();
     if (path === 'vehicles') await q('INSERT INTO vehicles VALUES(?,?,?)', id, await unit(), need(body.prefix, 'prefixo')).run();
     if (path === 'materials') {
-      const first = String(body.unit_id ?? '').trim() ? { u: await unit(), n: Number(body.amount) } : null;
-      if (first && (!Number.isInteger(first.n) || first.n < 1 || first.n > 1e6)) fail('Informe a quantidade enviada para a unidade.');
+      // um campo de quantidade por unidade (garagem): preenchido = o material existe naquela unidade (0 = sem estoque ainda); em branco = não existe
+      const chosen = (await all('SELECT id FROM units')).filter(u => String(body['qty_' + u.id] ?? '').trim() !== '').map(u => ({ u: u.id, n: Number(body['qty_' + u.id]) }));
+      if (chosen.some(c => !Number.isInteger(c.n) || c.n < 0 || c.n > 1e6)) fail('Confira as quantidades por unidade.');
       await q('INSERT INTO materials VALUES(?,?,?,?)', id, need(body.name, 'nome'), need(body.measure, 'unidade de medida'), price(body.price)).run();
-      if (first) await q('INSERT INTO stock VALUES(?,?,?) ON CONFLICT(unit_id,material_id) DO UPDATE SET qty=qty+excluded.qty', first.u, id, first.n).run();
+      if (chosen.length) await db.batch(chosen.map(c => q('INSERT INTO stock VALUES(?,?,?) ON CONFLICT(unit_id,material_id) DO UPDATE SET qty=qty+excluded.qty', c.u, id, c.n)));
     }
     if (path === 'price') await q('UPDATE materials SET price=? WHERE id=?', price(body.price), body.id ?? '').run();
     if (path === 'users' && body.role !== 'SUPPLY') await addUser('EMPLOYEE', await unit());
@@ -157,6 +162,8 @@ async function handle(req, env) {
     if (qtys.size > 30) fail('Muitos materiais no mesmo recibo.');
     const items = [...qtys].map(([x, n]) => { const m = materials.find(m => m.id === x); if (!m) fail('Material inválido.'); return { id: m.id, name: m.name, measure: m.measure, quantity: n }; });
     if (!items.length) fail('Informe a quantidade de ao menos um material.');
+    const okIds = new Set((await availFor()).map(r => r.material_id));
+    if (items.some(i => !okIds.has(i.id))) fail('Material não disponível na sua unidade.');
     const photo = await readPhoto(f), os = osText(f.get('os'));   // O.S. vazia = recibo pendente
     const find = () => q('SELECT * FROM vehicles WHERE unit_id=? AND prefix=? COLLATE NOCASE', me.unit_id, typed).first();
     let v = await find();

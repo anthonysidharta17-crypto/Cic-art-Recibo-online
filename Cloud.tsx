@@ -34,7 +34,7 @@ export default function Cloud(){
   ['Meus recibos','Histórico da unidade','Recibos / O.S.','Consulta de O.S.'].includes(page)?<List key={page} admin={admin} cats={admin&&page!=='Meus recibos'} scope={page==='Meus recibos'?'mine':admin?'all':'unit'} refresh={load}/>:
   page==='Cobrança'?<Pay/>:
   page==='Relatórios'?<Report units={data.units}/>:
-  page==='Materiais e preços'?cad('materials',<>{input('name','Nome do material')}{input('measure','Unidade de medida (un., m, L)')}<input name="price" type="number" min="0" step="0.01" placeholder="Preço em R$ (opcional)"/><b>Enviar para uma unidade (opcional)</b><select name="unit_id"><option value="">Unidade (opcional)</option>{data.units.map((u:any)=><option key={u.id} value={u.id}>{u.name}</option>)}</select><input name="amount" type="number" min="1" step="1" placeholder="Quantidade enviada para a unidade"/></>,
+  page==='Materiais e preços'?cad('materials',<>{input('name','Nome do material')}{input('measure','Unidade de medida (un., m, L)')}<input name="price" type="number" min="0" step="0.01" placeholder="Preço em R$ (opcional)"/><b>Em quais unidades esse material existe? Digite a quantidade enviada em cada uma (0 = ainda sem estoque). Deixe em branco onde ele não existe.</b>{data.units.map((u:any)=><label key={u.id} className="c-qty"><span>{u.name}</span><input name={'qty_'+u.id} type="number" min="0" step="1" placeholder="—" aria-label={'Quantidade na unidade '+u.name}/></label>)}</>,
    <ul>{data.materials.map((m:any)=><li key={m.id+':'+m.price+m.name+m.measure}>{m.name} ({m.measure})<Edit m={m} submit={submit} load={load}/><form onSubmit={submit('price',load)}><input type="hidden" name="id" value={m.id}/><input name="price" type="number" min="0" step="0.01" placeholder="Sem preço (R$)" defaultValue={m.price??''}/><button>Salvar preço</button></form></li>)}</ul>):
   page==='Unidades'?cad('units',input('name','Nome da unidade'),rows(data.units,u=>u.name)):
   page==='Veículos'?cad('vehicles',<>{units}{input('prefix','Prefixo')}</>,rows(data.vehicles,v=>v.prefix+' · '+(data.units.find((u:any)=>u.id===v.unit_id)?.name||''))):
@@ -84,7 +84,7 @@ function Stock({data,admin,submit,load}:any){const [uid,setUid]=useState(''),uni
  if(!unit)return <><p>Toque na unidade para ver o estoque dela.</p><ul>{data.units.map((u:any)=><li key={u.id}><button type="button" style={{width:'100%'}} onClick={()=>setUid(u.id)}>{u.name}</button></li>)}</ul></>;
  return <><button type="button" onClick={()=>setUid('')}>‹ Todas as unidades</button><h3>{unit.name}</h3>
   {admin&&<form onSubmit={submit('stock',load)}><input type="hidden" name="unit_id" value={unit.id}/><select name="material_id" required><option value="">Material</option>{data.materials.map((m:any)=><option key={m.id} value={m.id}>{m.name}</option>)}</select><input name="amount" type="number" step="1" placeholder="Quantidade enviada (use - para corrigir)" required/><button>Lançar no estoque</button></form>}
-  <ul>{data.materials.map((m:any)=>{const n=qty(unit.id,m.id);return <li key={m.id} className={n<0?'c-neg':''}>{m.name}: <b>{n}</b>{n<0&&' (negativo, conferir)'}</li>})}</ul></>}
+  <ul>{data.materials.filter((m:any)=>data.avail.some((a:any)=>a.unit_id===unit.id&&a.material_id===m.id)).map((m:any)=>{const n=qty(unit.id,m.id);return <li key={m.id} className={n<0?'c-neg':''}>{m.name}: <b>{n}</b>{n<0&&' (negativo, conferir)'}</li>})}</ul></>}
 
 
 
