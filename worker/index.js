@@ -8,6 +8,10 @@ const SCHEMA = [
  'stock(unit_id TEXT,material_id TEXT,qty INTEGER NOT NULL,PRIMARY KEY(unit_id,material_id))',
  'receipt_prices(receipt_id TEXT,material_id TEXT,price REAL,PRIMARY KEY(receipt_id,material_id))',
  'photos(id TEXT PRIMARY KEY,data BLOB)',
+ 'settings(k TEXT PRIMARY KEY,v TEXT)',
+ 'push(endpoint TEXT PRIMARY KEY,user_id TEXT,p256dh TEXT,auth TEXT,created INTEGER)',
+ 'supplies(id TEXT PRIMARY KEY,unit_id TEXT,material_id TEXT,qty INTEGER,author_id TEXT,created INTEGER)',
+ 'requests(id TEXT PRIMARY KEY,unit_id TEXT,author_id TEXT,material_id TEXT,text TEXT,qty INTEGER,done INTEGER DEFAULT 0,created INTEGER,answered INTEGER)',
  'receipts(id TEXT PRIMARY KEY,author_id TEXT,unit_id TEXT,vehicle_id TEXT,os TEXT,items TEXT,photo TEXT,created INTEGER,paid INTEGER)'];
 // Colunas adicionadas em versões posteriores; instalações antigas do D1 não as têm.
 const LATE = [['users', 'history', 'INTEGER DEFAULT 0'], ['users', 'can_edit', 'INTEGER DEFAULT 0'], ['materials', 'price', 'REAL'], ['receipts', 'paid', 'INTEGER']];
@@ -30,14 +34,58 @@ const derive = async (p, salt) => hex(await crypto.subtle.deriveBits({ name: 'PB
   await crypto.subtle.importKey('raw', enc(p), 'PBKDF2', false, ['deriveBits']), 256));
 const need = (v, label) => { v = String(v ?? '').trim(); if (!v || v.length > 200) fail('Preencha: ' + label); return v; };
 
-async function handle(req, env) {
+const b64u = {
+  enc: b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  dec: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0)) };
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+async function vapid(db) {
+  const get = async () => (await db.prepare("SELECT v FROM settings WHERE k='vapid'").first())?.v;
+  let v = await get();
+  if (!v) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    await db.prepare("INSERT OR IGNORE INTO settings VALUES('vapid',?)").bind(JSON.stringify({ pub: b64u.enc(await crypto.subtle.exportKey('raw', kp.publicKey)), jwk: await crypto.subtle.exportKey('jwk', kp.privateKey) })).run();
+    v = await get();
+  }
+  return JSON.parse(v);
+}
+async function encryptPush(sub, text) {
+  const ua = b64u.dec(sub.p256dh), auth = b64u.dec(sub.auth);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const secret = await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, eph.privateKey, 256);
+  const hk = async (ikm, salt, info, bits) => crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), bits);
+  const ikm = await hk(secret, auth, cat(enc('WebPush: info\0'), ua, asPub), 256), salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hk(ikm, salt, enc('Content-Encoding: aes128gcm\0'), 128), nonce = await hk(ikm, salt, enc('Content-Encoding: nonce\0'), 96);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, cat(enc(text), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0, 65]), asPub, ct);
+}
+async function notify(db, origin, userIds, payload) {
+  if (!userIds.length) return;
+  const subs = (await db.prepare(`SELECT * FROM push WHERE user_id IN (${userIds.map(() => '?').join(',')})`).bind(...userIds).all()).results;
+  if (!subs.length) return;
+  const v = await vapid(db), key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), body = JSON.stringify(payload);
+  await Promise.all(subs.map(async s => {
+    try {
+      const head = b64u.enc(enc(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), claim = b64u.enc(enc(JSON.stringify({ aud: new URL(s.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: origin })));
+      const sig = b64u.enc(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc(head + '.' + claim)));
+      const r = await fetch(s.endpoint, { method: 'POST', body: await encryptPush(s, body),
+        headers: { authorization: `vapid t=${head}.${claim}.${sig}, k=${v.pub}`, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high' } });
+      if (r.status === 404 || r.status === 410) await db.prepare('DELETE FROM push WHERE endpoint=?').bind(s.endpoint).run();
+    } catch (e) { console.error('push', e.message); }
+  }));
+}
+const PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)\//;
+
+async function handle(req, env, ctx) {
   const url = new URL(req.url), path = url.pathname.slice(5), db = env.DB;
   const q = (s, ...a) => db.prepare(s).bind(...a);
   const all = async (s, ...a) => (await q(s, ...a).all()).results;
   const isForm = (req.headers.get('content-type') || '').startsWith('multipart/');
   const body = req.method === 'POST' && !isForm ? await req.json().catch(() => ({})) : {};
   const addUser = async (role, unit) => {
-    if (String(body.password ?? '').length < 12) fail('A senha precisa de 12 caracteres ou mais.');
+    if (String(body.password ?? '').length < 6) fail('A senha precisa de 6 caracteres ou mais.');
     const salt = crypto.randomUUID(), uid = crypto.randomUUID();
     await q('INSERT INTO users(id,name,email,pass,salt,role,unit_id,history) VALUES(?,?,?,?,?,?,?,?)', uid, need(body.name, 'nome'),
       need(body.email, 'e-mail').toLowerCase(), await derive(body.password + env.SETUP_KEY, salt), salt, role, unit, body.history && role === 'EMPLOYEE' ? 1 : 0).run();
@@ -67,10 +115,40 @@ async function handle(req, env) {
   const admin = me.role === 'ADMIN', onlyAdmin = () => admin || fail('Acesso exclusivo do administrador.', 403);
   if (path === 'logout') { await q('DELETE FROM sessions WHERE hash=?', hash).run(); return json({ ok: true }); }
   const supply = me.role === 'SUPPLY', mine = 'SELECT unit_id FROM supply_units WHERE user_id=?';
+  // avisos (push) em segundo plano: o recibo/pedido não espera o envio
+  const bg = p => { const t = Promise.resolve(p).catch(e => console.error(e)); ctx?.waitUntil?.(t); return t; };
+  const tell = (unitId, payload) => bg((async () => {
+    const ids = new Set([...(await all("SELECT id FROM users WHERE role='ADMIN'")).map(x => x.id), ...(await all('SELECT user_id FROM supply_units WHERE unit_id=?', unitId)).map(x => x.user_id)]);
+    ids.delete(me.id); await notify(db, url.origin, [...ids], payload);
+  })());
   const linked = supply ? (await all(mine, me.id)).map(x => x.unit_id) : [];
   const price = v => { if (String(v ?? '').trim() === '') return null; const n = Number(v); if (!(n >= 0 && n < 1e9)) fail('Preço inválido.'); return n; };
   // todos os materiais cadastrados aparecem para todos os perfis (o preço é só do administrador)
   const matsFor = () => all(`SELECT ${admin ? '*' : 'id,name,measure'} FROM materials ORDER BY name`);
+  if (path === 'push-key') return json({ key: (await vapid(db)).pub });
+  if (path === 'push-subscribe' && req.method === 'POST') {
+    const e = String(body.endpoint ?? ''), k = body.keys || {};
+    if (!PUSH_HOSTS.test(e) || e.length > 700 || !k.p256dh || !k.auth) fail('Inscrição inválida.');
+    await q('INSERT INTO push VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth', e, me.id, String(k.p256dh), String(k.auth), Date.now()).run();
+    return json({ ok: true });
+  }
+  if (path === 'push-off' && req.method === 'POST') { await q('DELETE FROM push WHERE endpoint=? AND user_id=?', String(body.endpoint ?? ''), me.id).run(); return json({ ok: true }); }
+  // fornecimento: o responsável pelas garagens (nas suas unidades) ou o administrador lança materiais no estoque; tudo fica no histórico
+  if (path === 'supply' && req.method === 'POST') {
+    if (!admin && !supply) fail('Sem permissão.', 403);
+    const uid = String(body.unit_id ?? ''), n = Number(body.amount), m = await q('SELECT id FROM materials WHERE id=?', body.material_id ?? '').first();
+    if (!await q('SELECT id FROM units WHERE id=?', uid).first()) fail('Escolha a unidade.');
+    if (!admin && !linked.includes(uid)) fail('Unidade fora da sua responsabilidade.', 403);
+    if (!m || !Number.isInteger(n) || !n || Math.abs(n) > 1e6 || (!admin && n < 1)) fail('Confira material e quantidade.');
+    await db.batch([q('INSERT INTO stock VALUES(?,?,?) ON CONFLICT(unit_id,material_id) DO UPDATE SET qty=qty+excluded.qty', uid, m.id, n),
+      q('INSERT INTO supplies VALUES(?,?,?,?,?,?)', crypto.randomUUID(), uid, m.id, n, me.id, Date.now())]);
+    return json({ ok: true });
+  }
+  if (path === 'supplies') {
+    if (!admin && !supply) fail('Sem permissão.', 403);
+    const ss = 'SELECT s.*,n.name unit,m.name material,u.name author FROM supplies s JOIN units n ON n.id=s.unit_id JOIN materials m ON m.id=s.material_id JOIN users u ON u.id=s.author_id ';
+    return json(admin ? await all(ss + 'ORDER BY s.created DESC LIMIT 300') : await all(ss + `WHERE s.unit_id IN (${mine}) ORDER BY s.created DESC LIMIT 300`, me.id));
+  }
   if (path === 'data') return json({ me,
     links: admin ? await all('SELECT * FROM supply_units') : [],
     units: admin ? await all('SELECT * FROM units ORDER BY name') : supply ? await all(`SELECT * FROM units WHERE id IN (${mine})`, me.id) : await all('SELECT * FROM units WHERE id=?', me.unit_id),
@@ -80,9 +158,11 @@ async function handle(req, env) {
     users: admin ? await all('SELECT id,name,email,role,unit_id,history,can_edit FROM users ORDER BY name')
       : supply ? await all(`SELECT id,name,email,unit_id FROM users WHERE role='EMPLOYEE' AND unit_id IN (${mine}) ORDER BY name`, me.id) : [],
     // recibos sem número de O.S.: o administrador vê todos; o funcionário, só os seus
+    requests: admin ? (await q('SELECT COUNT(*) n FROM requests WHERE done=0').first()).n
+      : supply ? (await q(`SELECT COUNT(*) n FROM requests WHERE done=0 AND unit_id IN (${mine})`, me.id).first()).n : 0,
     pending: supply ? 0 : (await (admin ? q("SELECT COUNT(*) n FROM receipts WHERE os=''") : q("SELECT COUNT(*) n FROM receipts WHERE os='' AND author_id=?", me.id)).first()).n });
   if (path === 'material' && req.method === 'POST') {
-    if (!admin && me.can_edit !== 1) fail('Sem permissão para editar adesivos.', 403);
+    onlyAdmin();
     if (!await q('SELECT id FROM materials WHERE id=?', body.id ?? '').first()) fail('Material não encontrado.', 404);
     // altera só o nome; preço continua exclusivo do administrador
     await q('UPDATE materials SET name=? WHERE id=?', need(body.name, 'nome'), body.id).run();
@@ -100,6 +180,24 @@ async function handle(req, env) {
   }
   if (path === 'editor' && req.method === 'POST') {
     onlyAdmin(); await q("UPDATE users SET can_edit=? WHERE id=? AND role<>'ADMIN'", body.can_edit ? 1 : 0, body.id ?? '').run();
+    return json({ ok: true });
+  }
+  if (path === 'profile' && req.method === 'POST') {
+    // administrador altera nome, e-mail (login) e senha de qualquer usuário, inclusive os próprios dados
+    onlyAdmin();
+    const t = await q('SELECT * FROM users WHERE id=?', body.id ?? '').first();
+    if (!t) fail('Usuário não encontrado.', 404);
+    const name = need(body.name, 'nome'), email = need(body.email, 'e-mail').toLowerCase(), pw = String(body.password ?? '');
+    if (!/^\S+@\S+\.\S+$/.test(email)) fail('E-mail inválido.');
+    if (await q('SELECT id FROM users WHERE email=? AND id<>?', email, t.id).first()) fail('Este e-mail já está em uso.', 409);
+    if (pw) {
+      if (pw.length < 6) fail('A senha precisa de 6 caracteres ou mais.');
+      if (t.id === me.id && await derive(String(body.current ?? '') + env.SETUP_KEY, t.salt) !== t.pass) fail('Senha atual incorreta.', 403);
+      const salt = crypto.randomUUID();
+      await q('UPDATE users SET pass=?, salt=? WHERE id=?', await derive(pw + env.SETUP_KEY, salt), salt, t.id).run();
+      await q('DELETE FROM sessions WHERE user_id=? AND hash<>?', t.id, hash).run(); // derruba outros aparelhos
+    }
+    await q('UPDATE users SET name=?, email=?, fails=0, locked=0 WHERE id=?', name, email, t.id).run();
     return json({ ok: true });
   }
   if (req.method === 'POST' && ['units', 'vehicles', 'materials', 'users', 'history', 'price', 'stock'].includes(path)) {
@@ -163,6 +261,7 @@ async function handle(req, env) {
       q('INSERT INTO receipts(id,author_id,unit_id,vehicle_id,os,items,photo,created) VALUES(?,?,?,?,?,?,?,?)', id, me.id, v.unit_id, v.id, os, JSON.stringify(items), photo ? photo.type : null, Date.now()),
       ...items.map(i => q('INSERT INTO receipt_prices SELECT ?,id,price FROM materials WHERE id=?', id, i.id)),
       ...items.map(i => q('INSERT INTO stock VALUES(?,?,?) ON CONFLICT(unit_id,material_id) DO UPDATE SET qty=qty+excluded.qty', v.unit_id, i.id, -i.quantity))]);
+    tell(v.unit_id, { title: 'Novo recibo', body: `${me.name} · ${typed} · ${os ? 'O.S. ' + os : 'O.S. pendente'}` });
     return json({ ok: true, pending: !os });
   }
   // completar recibo pendente: informar o número da O.S. e/ou enviar a foto (autor ou administrador)
@@ -184,6 +283,69 @@ async function handle(req, env) {
     // sem número de O.S. não dá baixa
     if ((await q(`SELECT COUNT(*) n FROM receipts WHERE id IN (${marks}) AND os=''`, ...ids).first()).n) fail('Há recibo sem número de O.S. Complete a O.S. antes de dar baixa.');
     await db.batch([q(`UPDATE receipts SET paid=COALESCE(paid,?), photo=NULL WHERE id IN (${marks})`, Date.now(), ...ids), q(`DELETE FROM photos WHERE id IN (${marks})`, ...ids)]);
+    return json({ ok: true });
+  }
+  // administrador: editar ou excluir recibo; o estoque da unidade acompanha a mudança
+  if (path === 'receipt-edit' && req.method === 'POST') {
+    const r = await q('SELECT * FROM receipts WHERE id=?', String(body.id ?? '')).first();
+    if (!r || (!admin && (supply || me.can_edit !== 1 || r.unit_id !== me.unit_id))) fail('Recibo não encontrado.', 404);
+    if (!admin && r.paid) fail('Recibo já pago não pode ser editado.');
+    const materials = await all('SELECT * FROM materials'), qtys = new Map();
+    for (const i of Array.isArray(body.items) ? body.items : []) {
+      const n = Math.floor(Number(i?.quantity)); if (!(n >= 1)) continue; if (n > 999) fail('Quantidade máxima por material: 999.');
+      qtys.set(i.id, Math.min(999, (qtys.get(i.id) || 0) + n));
+    }
+    if (!qtys.size) fail('Informe a quantidade de ao menos um material.');
+    if (qtys.size > 30) fail('Muitos materiais no mesmo recibo.');
+    const items = [...qtys].map(([x, n]) => { const m = materials.find(m => m.id === x); if (!m) fail('Material inválido.'); return { id: m.id, name: m.name, measure: m.measure, quantity: n }; });
+    const typed = String(body.prefix ?? '').trim().replace(/\s+/g, ' '), os = osText(body.os);
+    if (!typed) fail('Digite o prefixo do veículo.'); if (typed.length > 20) fail('Prefixo muito longo.');
+    if (r.paid && !os) fail('Recibo já pago precisa de número de O.S.');
+    const find = () => q('SELECT * FROM vehicles WHERE unit_id=? AND prefix=? COLLATE NOCASE', r.unit_id, typed).first();
+    let v = await find();
+    if (!v) { await q('INSERT OR IGNORE INTO vehicles VALUES(?,?,?)', crypto.randomUUID(), r.unit_id, typed.toUpperCase()).run(); v = await find(); }
+    if (!v) fail('Prefixo inválido.');
+    const oldQ = new Map(JSON.parse(r.items).map(i => [i.id, Number(i.quantity) || 0])), ids = new Set([...oldQ.keys(), ...qtys.keys()]);
+    await db.batch([q('UPDATE receipts SET os=?, vehicle_id=?, items=? WHERE id=?', os, v.id, JSON.stringify(items), r.id),
+      ...[...ids].map(x => q('INSERT INTO stock VALUES(?,?,?) ON CONFLICT(unit_id,material_id) DO UPDATE SET qty=qty+excluded.qty', r.unit_id, x, (oldQ.get(x) || 0) - (qtys.get(x) || 0))),
+      ...[...qtys.keys()].filter(x => !oldQ.has(x)).map(x => q('INSERT OR IGNORE INTO receipt_prices SELECT ?,id,price FROM materials WHERE id=?', r.id, x)),
+      ...[...oldQ.keys()].filter(x => !qtys.has(x)).map(x => q('DELETE FROM receipt_prices WHERE receipt_id=? AND material_id=?', r.id, x))]);
+    return json({ ok: true });
+  }
+  if (path === 'receipt-delete' && req.method === 'POST') {
+    onlyAdmin(); if (body.confirm !== true) fail('Confirme a exclusão.');
+    const r = await q('SELECT * FROM receipts WHERE id=?', String(body.id ?? '')).first();
+    if (!r) fail('Recibo não encontrado.', 404);
+    await db.batch([...JSON.parse(r.items).map(i => q('INSERT INTO stock VALUES(?,?,?) ON CONFLICT(unit_id,material_id) DO UPDATE SET qty=qty+excluded.qty', r.unit_id, i.id, Number(i.quantity) || 0)),
+      q('DELETE FROM receipt_prices WHERE receipt_id=?', r.id), q('DELETE FROM photos WHERE id=?', r.id), q('DELETE FROM receipts WHERE id=?', r.id)]);
+    return json({ ok: true });
+  }
+  // pedidos de material: o funcionário pede (escolhendo ou digitando) e o responsável pelas garagens recebe
+  if (path === 'request' && req.method === 'POST') {
+    if (admin || supply) fail('Somente funcionários fazem pedidos.', 403);
+    if (!me.unit_id) fail('Seu usuário não tem garagem.');
+    const text = String(body.text ?? '').trim(), mid = String(body.material_id ?? '') || null, n = Math.floor(Number(body.qty) || 1);
+    if (text.length > 200) fail('Pedido muito longo (até 200 letras).');
+    if (mid && !await q('SELECT id FROM materials WHERE id=?', mid).first()) fail('Material inválido.');
+    if (!mid && !text) fail('Escolha um material ou digite o pedido.');
+    if (!(n >= 1 && n <= 999)) fail('Quantidade de 1 a 999.');
+    if ((await q('SELECT COUNT(*) n FROM requests WHERE author_id=? AND done=0', me.id).first()).n >= 30) fail('Você já tem muitos pedidos abertos.');
+    await q('INSERT INTO requests VALUES(?,?,?,?,?,?,?,?,?)', crypto.randomUUID(), me.unit_id, me.id, mid, text, n, 0, Date.now(), null).run();
+    const mn = mid ? (await q('SELECT name FROM materials WHERE id=?', mid).first()).name : '';
+    tell(me.unit_id, { title: 'Novo pedido de material', body: `${me.name}: ${[mn, text].filter(Boolean).join(' — ')} × ${n}` });
+    return json({ ok: true });
+  }
+  if (path === 'requests') {
+    const rs = 'SELECT x.*,n.name unit,u.name author,m.name material FROM requests x JOIN units n ON n.id=x.unit_id JOIN users u ON u.id=x.author_id LEFT JOIN materials m ON m.id=x.material_id ';
+    return json(admin ? await all(rs + 'ORDER BY x.done, x.created DESC LIMIT 300')
+      : supply ? await all(rs + `WHERE x.unit_id IN (${mine}) ORDER BY x.done, x.created DESC LIMIT 300`, me.id)
+      : await all(rs + 'WHERE x.author_id=? ORDER BY x.done, x.created DESC LIMIT 100', me.id));
+  }
+  if (path === 'request-done' && req.method === 'POST') {
+    const x = await q('SELECT * FROM requests WHERE id=?', String(body.id ?? '')).first();
+    if (!x || !(admin || (supply && linked.includes(x.unit_id)))) fail('Pedido não encontrado.', 404);
+    await q('UPDATE requests SET done=?, answered=? WHERE id=?', body.done ? 1 : 0, body.done ? Date.now() : null, x.id).run();
+    if (body.done) bg(notify(db, url.origin, [x.author_id], { title: 'Pedido atendido', body: 'Seu pedido de material foi atendido.' }));
     return json({ ok: true });
   }
   const sel = 'SELECT r.*,v.prefix,u.name author,n.name unit FROM receipts r JOIN vehicles v ON v.id=r.vehicle_id JOIN users u ON u.id=r.author_id JOIN units n ON n.id=r.unit_id ';
@@ -212,6 +374,11 @@ async function handle(req, env) {
       if (supply) fail('Consulta inválida.');
       return json(await all(sel + "WHERE r.os='' " + (admin ? '' : 'AND r.author_id=? ') + 'ORDER BY r.created DESC LIMIT 200', ...(admin ? [] : [me.id])));
     }
+    // funcionário liberado para editar O.S.: vê as O.S. da sua garagem que ainda não foram pagas
+    if (scope === 'edit') {
+      if (admin || supply || me.can_edit !== 1) fail('Consulta inválida.', 403);
+      return json(await all(sel + 'WHERE r.unit_id=? AND r.paid IS NULL ORDER BY r.created DESC LIMIT 200', me.unit_id));
+    }
     if (scope === 'unit' && !history && !supply) fail('Histórico não liberado.', 403);
     // "Meus recibos" mostra também os pendentes; as demais consultas só mostram recibos que já têm número de O.S.
     const [where, args] = scope === 'mine' ? ['WHERE r.author_id=?', [me.id]] : admin ? ["WHERE r.os<>''", []] : scope === 'unit' ? (supply ? [`WHERE r.os<>'' AND r.unit_id IN (${mine})`, [me.id]] : ["WHERE r.os<>'' AND r.unit_id=?", [me.unit_id]]) : fail('Consulta inválida.');
@@ -225,9 +392,9 @@ async function handle(req, env) {
   }
   fail('Não encontrado.', 404);
 }
-export default { async fetch(req, env) {
+export default { async fetch(req, env, ctx) {
   if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-  try { await migrate(env.DB); return await handle(req, env); } catch (e) {
+  try { await migrate(env.DB); return await handle(req, env, ctx); } catch (e) {
     if (!e.status) console.error(e);
     return json({ error: e.status ? e.message : /UNIQUE/.test(e.message) ? 'Já cadastrado.' : 'Erro no servidor.' }, e.status || 500);
   }
