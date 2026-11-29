@@ -58,7 +58,7 @@ async function handle(req, env) {
     }
     await q('DELETE FROM sessions WHERE expires<?', Date.now()).run();
     const token = crypto.randomUUID() + crypto.randomUUID();
-    await q('INSERT INTO sessions VALUES(?,?,?)', await sha(token), u.id, Date.now() + 7 * 864e5).run();
+    await q('INSERT INTO sessions VALUES(?,?,?)', await sha(token), u.id, Date.now() + (body.remember ? 30 : 7) * 864e5).run();
     await q('UPDATE users SET fails=0 WHERE id=?', u.id).run(); return json({ token });
   }
   const hash = await sha((req.headers.get('authorization') || '').slice(7));
@@ -69,11 +69,9 @@ async function handle(req, env) {
   const supply = me.role === 'SUPPLY', mine = 'SELECT unit_id FROM supply_units WHERE user_id=?';
   const linked = supply ? (await all(mine, me.id)).map(x => x.unit_id) : [];
   const price = v => { if (String(v ?? '').trim() === '') return null; const n = Number(v); if (!(n >= 0 && n < 1e9)) fail('Preço inválido.'); return n; };
-  // material por unidade (garagem): vale na unidade que tem linha de estoque dele; material sem nenhuma linha de estoque (cadastro antigo) vale para todas
-  const AVAIL = 'SELECT u.id unit_id, m.id material_id FROM units u CROSS JOIN materials m WHERE EXISTS(SELECT 1 FROM stock s WHERE s.unit_id=u.id AND s.material_id=m.id) OR NOT EXISTS(SELECT 1 FROM stock s WHERE s.material_id=m.id)';
-  const availFor = async () => { const rows = await all(AVAIL); return admin ? rows : supply ? rows.filter(r => linked.includes(r.unit_id)) : rows.filter(r => r.unit_id === me.unit_id); };
-  const matsFor = async () => { const ids = new Set((await availFor()).map(r => r.material_id)); return (await all(`SELECT ${admin ? '*' : 'id,name,measure'} FROM materials ORDER BY name`)).filter(m => admin || ids.has(m.id)); };
-  if (path === 'data') return json({ me, avail: await availFor(),
+  // todos os materiais cadastrados aparecem para todos os perfis (o preço é só do administrador)
+  const matsFor = () => all(`SELECT ${admin ? '*' : 'id,name,measure'} FROM materials ORDER BY name`);
+  if (path === 'data') return json({ me,
     links: admin ? await all('SELECT * FROM supply_units') : [],
     units: admin ? await all('SELECT * FROM units ORDER BY name') : supply ? await all(`SELECT * FROM units WHERE id IN (${mine})`, me.id) : await all('SELECT * FROM units WHERE id=?', me.unit_id),
     vehicles: admin ? await all('SELECT * FROM vehicles ORDER BY prefix') : await all('SELECT * FROM vehicles WHERE unit_id=? ORDER BY prefix', me.unit_id),
@@ -86,8 +84,8 @@ async function handle(req, env) {
   if (path === 'material' && req.method === 'POST') {
     if (!admin && me.can_edit !== 1) fail('Sem permissão para editar adesivos.', 403);
     if (!await q('SELECT id FROM materials WHERE id=?', body.id ?? '').first()) fail('Material não encontrado.', 404);
-    // altera só nome e medida; preço continua exclusivo do administrador
-    await q('UPDATE materials SET name=?, measure=? WHERE id=?', need(body.name, 'nome'), need(body.measure, 'unidade de medida'), body.id).run();
+    // altera só o nome; preço continua exclusivo do administrador
+    await q('UPDATE materials SET name=? WHERE id=?', need(body.name, 'nome'), body.id).run();
     return json({ ok: true });
   }
   if (path === 'move' && req.method === 'POST') {
@@ -109,13 +107,7 @@ async function handle(req, env) {
     const unit = async () => (await q('SELECT id FROM units WHERE id=?', body.unit_id ?? '').first())?.id || fail('Escolha a unidade.');
     if (path === 'units') await q('INSERT INTO units VALUES(?,?)', id, need(body.name, 'nome')).run();
     if (path === 'vehicles') await q('INSERT INTO vehicles VALUES(?,?,?)', id, await unit(), need(body.prefix, 'prefixo')).run();
-    if (path === 'materials') {
-      // um campo de quantidade por unidade (garagem): preenchido = o material existe naquela unidade (0 = sem estoque ainda); em branco = não existe
-      const chosen = (await all('SELECT id FROM units')).filter(u => String(body['qty_' + u.id] ?? '').trim() !== '').map(u => ({ u: u.id, n: Number(body['qty_' + u.id]) }));
-      if (chosen.some(c => !Number.isInteger(c.n) || c.n < 0 || c.n > 1e6)) fail('Confira as quantidades por unidade.');
-      await q('INSERT INTO materials VALUES(?,?,?,?)', id, need(body.name, 'nome'), need(body.measure, 'unidade de medida'), price(body.price)).run();
-      if (chosen.length) await db.batch(chosen.map(c => q('INSERT INTO stock VALUES(?,?,?) ON CONFLICT(unit_id,material_id) DO UPDATE SET qty=qty+excluded.qty', c.u, id, c.n)));
-    }
+    if (path === 'materials') await q('INSERT INTO materials VALUES(?,?,?,?)', id, need(body.name, 'nome'), 'un.', price(body.price)).run();
     if (path === 'price') await q('UPDATE materials SET price=? WHERE id=?', price(body.price), body.id ?? '').run();
     if (path === 'users' && body.role !== 'SUPPLY') await addUser('EMPLOYEE', await unit());
     if (path === 'users' && body.role === 'SUPPLY') {
@@ -162,8 +154,6 @@ async function handle(req, env) {
     if (qtys.size > 30) fail('Muitos materiais no mesmo recibo.');
     const items = [...qtys].map(([x, n]) => { const m = materials.find(m => m.id === x); if (!m) fail('Material inválido.'); return { id: m.id, name: m.name, measure: m.measure, quantity: n }; });
     if (!items.length) fail('Informe a quantidade de ao menos um material.');
-    const okIds = new Set((await availFor()).map(r => r.material_id));
-    if (items.some(i => !okIds.has(i.id))) fail('Material não disponível na sua unidade.');
     const photo = await readPhoto(f), os = osText(f.get('os'));   // O.S. vazia = recibo pendente
     const find = () => q('SELECT * FROM vehicles WHERE unit_id=? AND prefix=? COLLATE NOCASE', me.unit_id, typed).first();
     let v = await find();
