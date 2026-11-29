@@ -1,3 +1,4 @@
+# 0.7.2 — admin escolhe a unidade ao entrar em cada função (OS, materiais, estoque, funcionários, veículos, cobrança, relatórios); menu só com o que funciona; Materiais só nome e preço; Estoque com submenu; funcionário vê todos os materiais; abertura de 15 s; "Manter conectado"; versão visível na tela
 # 0.7.0 — editar nome/medida dos adesivos; o Adm define quem pode (preço só Adm)
 # 0.6.9 — coluna e linha "Serviço feito" com o nome do adesivo
 # 0.6.8 — primeira aba e tela do relatório com data, prefixo, O.S. e valor
