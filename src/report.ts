@@ -15,7 +15,7 @@ export function report(list:any[]){
  // primeira aba: uma linha por recibo, só data, prefixo, O.S. e valor
  const per=list.map(x=>{const items=JSON.parse(x.items),priced=items.filter((i:any)=>i.price!=null);
   const cents=priced.reduce((a:number,i:any)=>a+Math.round(Math.round(i.price*100)*(Number(i.quantity)||1)),0);
-  return {id:x.id,date:new Date(x.created).toLocaleDateString('pt-BR'),prefix:x.prefix,os:x.os,service:items.map((i:any)=>i.name).join(', '),value:priced.length?cents/100:null,partial:priced.length<items.length}});
+  return {id:x.id,date:new Date(x.created).toLocaleDateString('pt-BR'),prefix:x.prefix,os:x.os,service:items.map((i:any)=>i.name+((Number(i.quantity)||1)>1?' x'+i.quantity:'')).join(', '),value:priced.length?cents/100:null,partial:priced.length<items.length}});
  const first:Cell[][]=[head('Data','Prefixo','O.S.','Serviço feito','Valor','Observação'),...per.map((p):Cell[]=>[p.date,p.prefix,p.os,p.service,p.value==null?'sem preço':{v:p.value,s:1},p.partial?'falta preço':'']),
   [{v:'TOTAL',s:2},'','','',{v:(t('due')+t('paid'))/100,f:`SUM(E2:E${per.length+1})`,s:3}]];
  const sheets:Sheet[]=[{name:'Prefixos e OS',widths:[14,12,14,40,16,16],rows:first},{name:'Resumo',widths:[28,12,16,16,16,12],rows:summary},
