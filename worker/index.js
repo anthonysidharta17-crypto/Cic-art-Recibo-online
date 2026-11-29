@@ -9,6 +9,18 @@ const SCHEMA = [
  'receipt_prices(receipt_id TEXT,material_id TEXT,price REAL,PRIMARY KEY(receipt_id,material_id))',
  'photos(id TEXT PRIMARY KEY,data BLOB)',
  'receipts(id TEXT PRIMARY KEY,author_id TEXT,unit_id TEXT,vehicle_id TEXT,os TEXT,items TEXT,photo TEXT,created INTEGER,paid INTEGER)'];
+// Colunas adicionadas em versões posteriores; instalações antigas do D1 não as têm.
+const LATE = [['users', 'history', 'INTEGER DEFAULT 0'], ['users', 'can_edit', 'INTEGER DEFAULT 0'], ['materials', 'price', 'REAL'], ['receipts', 'paid', 'INTEGER']];
+let ready;
+const migrate = db => ready ||= (async () => {
+  try {
+    await db.batch(SCHEMA.map(t => db.prepare('CREATE TABLE IF NOT EXISTS ' + t)));
+    for (const [table, col, type] of LATE) {
+      const cols = (await db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all()).results.map(c => c.name);
+      if (!cols.includes(col)) await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`).run();
+    }
+  } catch (e) { ready = undefined; throw e; }
+})();
 const json = (d, status = 200) => Response.json(d, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (m, status = 400) => { throw Object.assign(new Error(m), { status }); };
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -44,8 +56,9 @@ async function handle(req, env) {
       if (u) await q('UPDATE users SET fails=(fails+1)%5, locked=CASE WHEN fails>=4 THEN ? ELSE 0 END WHERE id=?', Date.now() + 900000, u.id).run();
       fail('E-mail ou senha incorretos.', 401);
     }
+    await q('DELETE FROM sessions WHERE expires<?', Date.now()).run();
     const token = crypto.randomUUID() + crypto.randomUUID();
-    await q('INSERT INTO sessions VALUES(?,?,?)', await sha(token), u.id, Date.now() + 7 * 864e5).run();
+    await q('INSERT INTO sessions VALUES(?,?,?)', await sha(token), u.id, Date.now() + (body.remember ? 30 : 7) * 864e5).run();
     await q('UPDATE users SET fails=0 WHERE id=?', u.id).run(); return json({ token });
   }
   const hash = await sha((req.headers.get('authorization') || '').slice(7));
@@ -56,18 +69,33 @@ async function handle(req, env) {
   const supply = me.role === 'SUPPLY', mine = 'SELECT unit_id FROM supply_units WHERE user_id=?';
   const linked = supply ? (await all(mine, me.id)).map(x => x.unit_id) : [];
   const price = v => { if (String(v ?? '').trim() === '') return null; const n = Number(v); if (!(n >= 0 && n < 1e9)) fail('Preço inválido.'); return n; };
+  // todos os materiais cadastrados aparecem para todos os perfis (o preço é só do administrador)
+  const matsFor = () => all(`SELECT ${admin ? '*' : 'id,name,measure'} FROM materials ORDER BY name`);
   if (path === 'data') return json({ me,
     links: admin ? await all('SELECT * FROM supply_units') : [],
     units: admin ? await all('SELECT * FROM units ORDER BY name') : supply ? await all(`SELECT * FROM units WHERE id IN (${mine})`, me.id) : await all('SELECT * FROM units WHERE id=?', me.unit_id),
     vehicles: admin ? await all('SELECT * FROM vehicles ORDER BY prefix') : await all('SELECT * FROM vehicles WHERE unit_id=? ORDER BY prefix', me.unit_id),
-    materials: await all(`SELECT ${admin ? '*' : 'id,name,measure'} FROM materials ORDER BY name`),
+    materials: await matsFor(),
     stock: admin ? await all('SELECT * FROM stock') : supply ? await all(`SELECT * FROM stock WHERE unit_id IN (${mine})`, me.id) : [],
-    users: admin ? await all('SELECT id,name,email,role,unit_id,history,can_edit FROM users ORDER BY name') : [] });
+    users: admin ? await all('SELECT id,name,email,role,unit_id,history,can_edit FROM users ORDER BY name')
+      : supply ? await all(`SELECT id,name,email,unit_id FROM users WHERE role='EMPLOYEE' AND unit_id IN (${mine}) ORDER BY name`, me.id) : [],
+    // recibos sem número de O.S.: o administrador vê todos; o funcionário, só os seus
+    pending: supply ? 0 : (await (admin ? q("SELECT COUNT(*) n FROM receipts WHERE os=''") : q("SELECT COUNT(*) n FROM receipts WHERE os='' AND author_id=?", me.id)).first()).n });
   if (path === 'material' && req.method === 'POST') {
     if (!admin && me.can_edit !== 1) fail('Sem permissão para editar adesivos.', 403);
     if (!await q('SELECT id FROM materials WHERE id=?', body.id ?? '').first()) fail('Material não encontrado.', 404);
-    // altera só nome e medida; preço continua exclusivo do administrador
-    await q('UPDATE materials SET name=?, measure=? WHERE id=?', need(body.name, 'nome'), need(body.measure, 'unidade de medida'), body.id).run();
+    // altera só o nome; preço continua exclusivo do administrador
+    await q('UPDATE materials SET name=? WHERE id=?', need(body.name, 'nome'), body.id).run();
+    return json({ ok: true });
+  }
+  if (path === 'move' && req.method === 'POST') {
+    // administrador e responsável pelas garagens escolhem em qual garagem o funcionário trabalha
+    if (!admin && !supply) fail('Sem permissão.', 403);
+    const e = await q("SELECT id,unit_id FROM users WHERE id=? AND role='EMPLOYEE'", body.id ?? '').first();
+    const to = await q('SELECT id FROM units WHERE id=?', body.unit_id ?? '').first();
+    if (!e || !to) fail('Confira o funcionário e a garagem.');
+    if (!admin && !(linked.includes(e.unit_id) && linked.includes(to.id))) fail('Garagem fora das suas responsabilidades.', 403);
+    await q('UPDATE users SET unit_id=? WHERE id=?', to.id, e.id).run();
     return json({ ok: true });
   }
   if (path === 'editor' && req.method === 'POST') {
@@ -79,7 +107,7 @@ async function handle(req, env) {
     const unit = async () => (await q('SELECT id FROM units WHERE id=?', body.unit_id ?? '').first())?.id || fail('Escolha a unidade.');
     if (path === 'units') await q('INSERT INTO units VALUES(?,?)', id, need(body.name, 'nome')).run();
     if (path === 'vehicles') await q('INSERT INTO vehicles VALUES(?,?,?)', id, await unit(), need(body.prefix, 'prefixo')).run();
-    if (path === 'materials') await q('INSERT INTO materials VALUES(?,?,?,?)', id, need(body.name, 'nome'), need(body.measure, 'unidade de medida'), price(body.price)).run();
+    if (path === 'materials') await q('INSERT INTO materials VALUES(?,?,?,?)', id, need(body.name, 'nome'), 'un.', price(body.price)).run();
     if (path === 'price') await q('UPDATE materials SET price=? WHERE id=?', price(body.price), body.id ?? '').run();
     if (path === 'users' && body.role !== 'SUPPLY') await addUser('EMPLOYEE', await unit());
     if (path === 'users' && body.role === 'SUPPLY') {
@@ -96,33 +124,65 @@ async function handle(req, env) {
     }
     return json({ ok: true });
   }
+  // foto opcional: devolve null se não veio arquivo
+  const readPhoto = async f => {
+    const photo = f.get('photo'); if (!photo || !photo.size) return null;
+    if (photo.size > 900000 || !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) fail('Envie uma foto JPG, PNG ou WEBP de até 900 KB.');
+    return { type: photo.type, data: new Uint8Array(await photo.arrayBuffer()) };
+  };
+  const osText = v => { v = String(v ?? '').trim(); if (v.length > 200) fail('Número da O.S. muito longo.'); return v; };
   if (path === 'receipts' && req.method === 'POST') {
     if (supply) fail('Este perfil apenas consulta recibos.', 403);
     const f = await req.formData(), id = need(f.get('id'), 'identificador');
     if (!/^[0-9a-f-]{36}$/.test(id)) fail('Identificador inválido.');
     const old = await q('SELECT author_id FROM receipts WHERE id=?', id).first();
     if (old) return old.author_id === me.id ? json({ ok: true }) : fail('Identificador já usado.', 409);
-    const v = await q('SELECT * FROM vehicles WHERE id=?', f.get('vehicle') ?? '').first();
-    if (!v || (!admin && v.unit_id !== me.unit_id)) fail('Veículo inválido.');
+    // o funcionário digita o prefixo; se for novo na garagem dele, fica salvo para os próximos recibos
+    const typed = String(f.get('prefix') ?? '').trim().replace(/\s+/g, ' ');
+    if (!typed) fail('Digite o prefixo do veículo.');
+    if (typed.length > 20) fail('Prefixo muito longo.');
+    if (!me.unit_id) fail('Seu usuário não tem garagem.');
     const materials = await all('SELECT * FROM materials');
     let list; try { list = JSON.parse(f.get('items')); } catch { fail('Materiais inválidos.'); }
-    // cada material marcado vale 1 unidade; repetidos contam uma vez
-    const ids = [...new Set((Array.isArray(list) ? list : []).map(i => i?.id))];
-    if (ids.length > 20) fail('Escolha até 20 materiais por recibo.');
-    const items = ids.map(x => { const m = materials.find(m => m.id === x); if (!m) fail('Material inválido.'); return { id: m.id, name: m.name, measure: m.measure, quantity: 1 }; });
-    if (!items.length) fail('Escolha o material usado.');
-    const photo = f.get('photo');
-    if (!photo?.size || photo.size > 900000 || !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) fail('Envie uma foto JPG, PNG ou WEBP de até 900 KB.');
-    const data = new Uint8Array(await photo.arrayBuffer()), os = need(f.get('os'), 'número da O.S.');
-    await db.batch([q('INSERT INTO photos VALUES(?,?)', id, data), q('INSERT INTO receipts(id,author_id,unit_id,vehicle_id,os,items,photo,created) VALUES(?,?,?,?,?,?,?,?)', id, me.id, v.unit_id, v.id, os, JSON.stringify(items), photo.type, Date.now()),
+    // quantidade informada pelo funcionário; quantidade 0 é ignorada; repetidos somam
+    const qtys = new Map();
+    for (const i of Array.isArray(list) ? list : []) {
+      const n = Math.floor(Number(i?.quantity));
+      if (!(n >= 1)) continue; if (n > 999) fail('Quantidade máxima por material: 999.');
+      qtys.set(i.id, Math.min(999, (qtys.get(i.id) || 0) + n));
+    }
+    if (qtys.size > 30) fail('Muitos materiais no mesmo recibo.');
+    const items = [...qtys].map(([x, n]) => { const m = materials.find(m => m.id === x); if (!m) fail('Material inválido.'); return { id: m.id, name: m.name, measure: m.measure, quantity: n }; });
+    if (!items.length) fail('Informe a quantidade de ao menos um material.');
+    const photo = await readPhoto(f), os = osText(f.get('os'));   // O.S. vazia = recibo pendente
+    const find = () => q('SELECT * FROM vehicles WHERE unit_id=? AND prefix=? COLLATE NOCASE', me.unit_id, typed).first();
+    let v = await find();
+    if (!v) { await q('INSERT OR IGNORE INTO vehicles VALUES(?,?,?)', crypto.randomUUID(), me.unit_id, typed.toUpperCase()).run(); v = await find(); }
+    if (!v) fail('Prefixo inválido.');
+    await db.batch([...(photo ? [q('INSERT INTO photos VALUES(?,?)', id, photo.data)] : []),
+      q('INSERT INTO receipts(id,author_id,unit_id,vehicle_id,os,items,photo,created) VALUES(?,?,?,?,?,?,?,?)', id, me.id, v.unit_id, v.id, os, JSON.stringify(items), photo ? photo.type : null, Date.now()),
       ...items.map(i => q('INSERT INTO receipt_prices SELECT ?,id,price FROM materials WHERE id=?', id, i.id)),
-      ...items.map(i => q('INSERT INTO stock VALUES(?,?,-1) ON CONFLICT(unit_id,material_id) DO UPDATE SET qty=qty-1', v.unit_id, i.id))]);
+      ...items.map(i => q('INSERT INTO stock VALUES(?,?,?) ON CONFLICT(unit_id,material_id) DO UPDATE SET qty=qty+excluded.qty', v.unit_id, i.id, -i.quantity))]);
+    return json({ ok: true, pending: !os });
+  }
+  // completar recibo pendente: informar o número da O.S. e/ou enviar a foto (autor ou administrador)
+  if (path === 'complete' && req.method === 'POST') {
+    const f = await req.formData(), r = await q('SELECT * FROM receipts WHERE id=?', String(f.get('id') ?? '')).first();
+    if (!r || !(admin || r.author_id === me.id)) fail('Recibo não encontrado.', 404);
+    if (r.paid) fail('Este recibo já foi pago.');
+    const os = osText(f.get('os')) || r.os;
+    if (!os) fail('Informe o número da O.S.');
+    const photo = await readPhoto(f);
+    await db.batch([q('UPDATE receipts SET os=?, photo=COALESCE(?,photo) WHERE id=?', os, photo ? photo.type : null, r.id),
+      ...(photo ? [q('INSERT OR REPLACE INTO photos VALUES(?,?)', r.id, photo.data)] : [])]);
     return json({ ok: true });
   }
   if (path === 'pay' && req.method === 'POST') {
     onlyAdmin(); const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
     if (!ids.length || ids.length > 50) fail('Selecione de 1 a 50 recibos por vez.');
     const marks = ids.map(() => '?').join(',');
+    // sem número de O.S. não dá baixa
+    if ((await q(`SELECT COUNT(*) n FROM receipts WHERE id IN (${marks}) AND os=''`, ...ids).first()).n) fail('Há recibo sem número de O.S. Complete a O.S. antes de dar baixa.');
     await db.batch([q(`UPDATE receipts SET paid=COALESCE(paid,?), photo=NULL WHERE id IN (${marks})`, Date.now(), ...ids), q(`DELETE FROM photos WHERE id IN (${marks})`, ...ids)]);
     return json({ ok: true });
   }
@@ -133,19 +193,28 @@ async function handle(req, env) {
     if (scope === 'week') {
       onlyAdmin(); const from = Number(url.searchParams.get('from')), to = Number(url.searchParams.get('to'));
       if (!(from > 0 && to > from && to - from <= 8 * 864e5)) fail('Semana inválida.');
-      return json(await all(sel + 'WHERE r.created>=? AND r.created<? ORDER BY n.name, r.created LIMIT 500', from, to));
+      return json(await all(sel + 'WHERE r.os<>\'\' AND r.paid IS NULL AND r.created>=? AND r.created<? ORDER BY n.name, r.created LIMIT 500', from, to));
     }
     if (scope === 'export') {
       onlyAdmin(); const from = Number(url.searchParams.get('from')) || 0, to = Number(url.searchParams.get('to')) || 9e15;
-      const list = await all(sel + 'WHERE r.created>=? AND r.created<? ORDER BY n.name, v.prefix, r.created LIMIT 5001', from, to);
+      const list = await all(sel + 'WHERE r.os<>\'\' AND r.created>=? AND r.created<? ORDER BY n.name, v.prefix, r.created LIMIT 5001', from, to);
       // preço do dia do envio; se não havia, usa o preço atual do material
-      const saved = await all('SELECT p.* FROM receipt_prices p JOIN receipts r ON r.id=p.receipt_id WHERE r.created>=? AND r.created<?', from, to);
+      const saved = await all('SELECT p.* FROM receipt_prices p JOIN receipts r ON r.id=p.receipt_id WHERE r.os<>\'\' AND r.created>=? AND r.created<?', from, to);
       const at = new Map(saved.map(p => [p.receipt_id + p.material_id, p.price]));
       const now = new Map((await all('SELECT id,price FROM materials')).map(m => [m.id, m.price]));
       return json(list.map(r => ({ ...r, items: JSON.stringify(JSON.parse(r.items).map(i => ({ ...i, price: at.get(r.id + i.id) ?? now.get(i.id) ?? null }))) })));
     }
+    // administrador: todas as não pagas (inclusive as antigas, que ficam em "Atrasadas") + as últimas pagas
+    if (admin && scope === 'all') return json([...await all(sel + "WHERE r.os<>'' AND r.paid IS NULL ORDER BY r.created DESC LIMIT 1000"),
+      ...await all(sel + "WHERE r.os<>'' AND r.paid IS NOT NULL ORDER BY r.paid DESC LIMIT 300")]);
+    // pendentes: administrador vê todos; funcionário, só os seus
+    if (scope === 'pending') {
+      if (supply) fail('Consulta inválida.');
+      return json(await all(sel + "WHERE r.os='' " + (admin ? '' : 'AND r.author_id=? ') + 'ORDER BY r.created DESC LIMIT 200', ...(admin ? [] : [me.id])));
+    }
     if (scope === 'unit' && !history && !supply) fail('Histórico não liberado.', 403);
-    const [where, args] = scope === 'mine' ? ['WHERE r.author_id=?', [me.id]] : admin ? ['', []] : scope === 'unit' ? (supply ? [`WHERE r.unit_id IN (${mine})`, [me.id]] : ['WHERE r.unit_id=?', [me.unit_id]]) : fail('Consulta inválida.');
+    // "Meus recibos" mostra também os pendentes; as demais consultas só mostram recibos que já têm número de O.S.
+    const [where, args] = scope === 'mine' ? ['WHERE r.author_id=?', [me.id]] : admin ? ["WHERE r.os<>''", []] : scope === 'unit' ? (supply ? [`WHERE r.os<>'' AND r.unit_id IN (${mine})`, [me.id]] : ["WHERE r.os<>'' AND r.unit_id=?", [me.unit_id]]) : fail('Consulta inválida.');
     return json(await all(sel + where + ' ORDER BY r.created DESC LIMIT 100', ...args));
   }
   if (path.startsWith('photos/')) {
@@ -158,7 +227,7 @@ async function handle(req, env) {
 }
 export default { async fetch(req, env) {
   if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-  try { return await handle(req, env); } catch (e) {
+  try { await migrate(env.DB); return await handle(req, env); } catch (e) {
     if (!e.status) console.error(e);
     return json({ error: e.status ? e.message : /UNIQUE/.test(e.message) ? 'Já cadastrado.' : 'Erro no servidor.' }, e.status || 500);
   }
