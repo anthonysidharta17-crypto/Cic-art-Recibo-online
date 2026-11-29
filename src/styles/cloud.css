@@ -1,0 +1,7 @@
+body{margin:0;background:#080b12}.c{box-sizing:border-box;max-width:520px;min-height:100vh;margin:auto;padding:16px;color:#fff;background:linear-gradient(165deg,#1c2b4d,#080b12 65%);font-family:Arial,sans-serif}
+.c-brand{text-align:center}.c-brand img{width:150px;border-radius:22px;background:#fff}.c h1{letter-spacing:5px}.c h1 span{color:#ffa133}.c-top{display:flex;justify-content:space-between;align-items:center}
+.c button{background:#ffa133;color:#101b33;border:0;border-radius:8px;padding:12px;font-weight:700}.c .c-top button,.c .c-grid button{background:none;color:#fff}
+.c-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 8px;text-transform:uppercase}.c-grid.three{grid-template-columns:1fr 1fr 1fr;font-size:10px}.c-grid button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:inherit}.c-grid svg{color:#ffa133}
+.c form{display:grid;gap:12px;margin:16px 0}.c input:not([type=checkbox]),.c select{box-sizing:border-box;width:100%;padding:13px;border:0;border-radius:8px;font-size:16px}.c ul{list-style:none;padding:0}.c li{background:#ffffff14;border-radius:8px;padding:12px;margin:8px 0;overflow-wrap:anywhere}.c a{text-decoration:underline;cursor:pointer}.c-photo{width:100%}
+.c button.c-pick{background:#ffffff14;color:#fff;text-align:left;border:2px solid transparent}.c button.c-pick.on{background:#ffa133;color:#101b33}.c li.c-neg{border:2px solid #ff6f61}
+.c a{color:#fff}.c input[type=date]{min-height:46px;background:#fff;color:#101b33}

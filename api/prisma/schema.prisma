@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+  SUPPLY
+}
+enum ReceiptStatus {
+  DRAFT
+  QUEUED
+  PENDING_PHOTO
+  OPEN
+  RETURNED
+  CLEARED
+  CANCELED
+}
+enum ShortageStatus {
+  PENDING_CHECK
+  CHECKED
+  PREPARING
+  SENT
+  DELIVERED
+  DENIED
+}
+enum StockMovementType {
+  EXTERNAL_ENTRY
+  TRANSFER_IN
+  TRANSFER_OUT
+  CONSUMPTION
+  ADJUSTMENT
+}
+enum EquipmentStatus {
+  AVAILABLE
+  IN_USE
+  MAINTENANCE
+  LOST
+}
+
+model Company {
+  id String @id @default(uuid())
+  name String
+  document String?
+  active Boolean @default(true)
+  units Unit[]
+  users User[]
+  products Product[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([name])
+}
+model Unit {
+  id String @id @default(uuid())
+  companyId String
+  company Company @relation(fields: [companyId], references: [id])
+  name String
+  requiresSignature Boolean @default(false)
+  active Boolean @default(true)
+  memberships UserUnit[]
+  vehicles Vehicle[]
+  receipts Receipt[]
+  stocks StockBalance[]
+  shortages ShortageRequest[]
+  movements StockMovement[]
+  equipment Equipment[]
+  createdAt DateTime @default(now())
+  @@unique([companyId, name])
+  @@index([companyId, active])
+}
+model User {
+  id String @id @default(uuid())
+  companyId String
+  company Company @relation(fields: [companyId], references: [id])
+  name String
+  email String
+  passwordHash String
+  role Role
+  active Boolean @default(true)
+  memberships UserUnit[]
+  receipts Receipt[] @relation("ReceiptAuthor")
+  shortages ShortageRequest[] @relation("ShortageAuthor")
+  movements StockMovement[]
+  auditEvents AuditEvent[]
+  sessions Session[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([companyId, email])
+  @@index([companyId, role, active])
+}
+model UserUnit {
+  id String @id @default(uuid())
+  userId String
+  unitId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  isCurrent Boolean @default(false)
+  canViewReceipts Boolean @default(false)
+  canRegisterSupply Boolean @default(false)
+  canTransferStock Boolean @default(false)
+  canAdjustStock Boolean @default(false)
+  active Boolean @default(true)
+  @@unique([userId, unitId])
+  @@index([unitId, active])
+}
+model Session {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId, expiresAt])
+}
+model Vehicle {
+  id String @id @default(uuid())
+  unitId String
+  unit Unit @relation(fields: [unitId], references: [id])
+  prefix String
+  description String?
+  active Boolean @default(true)
+  receipts Receipt[]
+  @@unique([unitId, prefix])
+}
+model Product {
+  id String @id @default(uuid())
+  companyId String
+  company Company @relation(fields: [companyId], references: [id])
+  name String
+  unitOfMeasure String
+  active Boolean @default(true)
+  stocks StockBalance[]
+  movements StockMovement[]
+  shortageRequests ShortageRequest[]
+  @@unique([companyId, name])
+}
+model StockBalance {
+  id String @id @default(uuid())
+  unitId String
+  productId String
+  unit Unit @relation(fields: [unitId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+  quantity Decimal @default(0) @db.Decimal(14,3)
+  updatedAt DateTime @updatedAt
+  @@unique([unitId, productId])
+}
+model StockMovement {
+  id String @id @default(uuid())
+  idempotencyKey String @unique
+  unitId String
+  productId String
+  authorId String
+  type StockMovementType
+  quantity Decimal @db.Decimal(14,3)
+  originUnitId String?
+  note String?
+  unit Unit @relation(fields: [unitId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+  author User @relation(fields: [authorId], references: [id])
+  createdAt DateTime @default(now())
+  @@index([unitId, productId, createdAt])
+}
+model Receipt {
+  id String @id @default(uuid())
+  clientUuid String @unique
+  companyId String
+  unitId String
+  unitNameSnapshot String
+  authorId String
+  vehicleId String?
+  osNumber String
+  description String
+  status ReceiptStatus @default(OPEN)
+  signedPaper Boolean @default(false)
+  deviceCreatedAt DateTime?
+  serverCreatedAt DateTime @default(now())
+  clearedAt DateTime?
+  clearedById String?
+  returnedReason String?
+  unit Unit @relation(fields: [unitId], references: [id])
+  author User @relation("ReceiptAuthor", fields: [authorId], references: [id])
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id])
+  photos ReceiptPhoto[]
+  items ReceiptItem[]
+  @@index([unitId, osNumber])
+  @@index([authorId, serverCreatedAt])
+  @@index([companyId, serverCreatedAt])
+}
+model ReceiptPhoto {
+  id String @id @default(uuid())
+  receiptId String
+  receipt Receipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  objectKey String @unique
+  contentType String
+  createdAt DateTime @default(now())
+}
+model ReceiptItem {
+  id String @id @default(uuid())
+  receiptId String
+  receipt Receipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  description String
+  quantity Decimal @db.Decimal(14,3)
+  // Valores financeiros serão mantidos em tabela/serviço restrito ao ADMIN, não expostos em DTOs operacionais.
+}
+model ShortageRequest {
+  id String @id @default(uuid())
+  clientUuid String @unique
+  unitId String
+  productId String
+  authorId String
+  quantity Decimal @db.Decimal(14,3)
+  note String?
+  status ShortageStatus @default(PENDING_CHECK)
+  checkedQuantity Decimal? @db.Decimal(14,3)
+  unit Unit @relation(fields: [unitId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+  author User @relation("ShortageAuthor", fields: [authorId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([unitId, status, createdAt])
+}
+model Equipment {
+  id String @id @default(uuid())
+  unitId String
+  unit Unit @relation(fields: [unitId], references: [id])
+  assetCode String
+  name String
+  status EquipmentStatus @default(AVAILABLE)
+  condition String?
+  @@unique([unitId, assetCode])
+}
+model AuditEvent {
+  id String @id @default(uuid())
+  companyId String
+  actorId String
+  entityType String
+  entityId String
+  action String
+  details Json?
+  actor User @relation(fields: [actorId], references: [id])
+  createdAt DateTime @default(now())
+  @@index([companyId, createdAt])
+  @@index([entityType, entityId])
+}
