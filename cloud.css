@@ -12,3 +12,4 @@ body{margin:0;background:#080b12}.c{box-sizing:border-box;max-width:520px;min-he
 .c-bar{width:60%;max-width:260px;height:4px;border-radius:4px;background:#ffffff22;overflow:hidden;margin-top:24px}.c-bar i{display:block;height:100%;background:#ffa133;animation:cbar 15s linear forwards}
 @keyframes cbar{from{width:0}to{width:100%}}@keyframes cfade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .c label.c-chk{display:flex;align-items:center;gap:8px}.c button.c-big{display:block;width:100%;padding:20px;font-size:16px;margin:12px 0}.c button.c-wide{width:100%}.c button.c-pick.c-wide{margin:4px 0}
+.c .c-ver{opacity:.5;font-size:11px;text-align:center}
