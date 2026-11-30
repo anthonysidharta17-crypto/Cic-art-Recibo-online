@@ -392,10 +392,22 @@ async function handle(req, env, ctx) {
   }
   fail('Não encontrado.', 404);
 }
-export default { async fetch(req, env, ctx) {
+const inner = { async fetch(req, env, ctx) {
   if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
   try { await migrate(env.DB); return await handle(req, env, ctx); } catch (e) {
     if (!e.status) console.error(e);
     return json({ error: e.status ? e.message : /UNIQUE/.test(e.message) ? 'Já cadastrado.' : 'Erro no servidor.' }, e.status || 500);
   }
+} };
+
+// CORS: libera apenas o app Android (Capacitor). O site web continua no mesmo endereço.
+const APP_ORIGINS = ['https://localhost', 'capacitor://localhost'];
+export default { async fetch(req, env, ctx) {
+  const o = req.headers.get('origin'), ok = APP_ORIGINS.includes(o || '');
+  const c = ok ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS', 'access-control-max-age': '86400', vary: 'origin' } : {};
+  if (ok && req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c });
+  const r = await inner.fetch(req, env, ctx);
+  if (!ok) return r;
+  const h = new Headers(r.headers); for (const k in c) h.set(k, c[k]);
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 } };
