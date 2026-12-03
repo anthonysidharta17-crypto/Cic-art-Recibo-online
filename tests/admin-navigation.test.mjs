@@ -7,6 +7,7 @@ const pages=ADMIN_GROUPS.flatMap(g=>g.pages);assert.deepEqual([...pages].sort(),
 assert.equal(adminLabel('Veículos'),'Frota e veículos');assert.equal(adminGroup('Cobrança'),'Financeiro');assert.equal(adminSearch('Relatórios'),'relatorios');
 const brands=Object.entries(GARAGE_BRANDING);assert.equal(brands.length,4);
 assert.deepEqual(brands.map(([,b])=>[b.area,b.lot,b.prefix]),[[6,'D9','68'],[6,'D10','66'],[7,'D11','78'],[8,'D12','85']]);
+assert.deepEqual(brands.map(([,b])=>b.logo),['a2','transwolff','transwolff','bless']);
 for(const [,b] of brands)assert.match(GARAGE_LOGOS[b.logo],/^data:image\/webp;base64,UklGR/);
 const list=brands.map(([id,b])=>({id,name:b.label})).reverse();list.push({id:'custom',name:'Outra garagem'});
 assert.deepEqual(orderedGarages(list).map(u=>u.name),['A2 Transportes','União','Olivia','Auto Bless','Outra garagem']);

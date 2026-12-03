@@ -40,7 +40,7 @@ export default function AdminWorkspace({children,data,page,unitName,items,naviga
     })}</section>)}
     {!groups.length&&<p className="admin-nav-empty">Nenhum menu encontrado.</p>}
    </nav>
-   <div className="admin-nav-footer"><div className="admin-nav-account"><I.UserRound size={19}/><div><strong>{data.me.name}</strong><small>Administrador</small></div></div><button type="button" className="admin-nav-link" onClick={leave} title="Sair" aria-label="Sair"><I.LogOut size={19}/><span className="admin-nav-label">Sair</span></button><small className="admin-nav-version">Versão 0.8.3</small></div>
+   <div className="admin-nav-footer"><div className="admin-nav-account"><I.UserRound size={19}/><div><strong>{data.me.name}</strong><small>Administrador</small></div></div><button type="button" className="admin-nav-link" onClick={leave} title="Sair" aria-label="Sair"><I.LogOut size={19}/><span className="admin-nav-label">Sair</span></button><small className="admin-nav-version">Versão 0.8.4</small></div>
   </aside>}
   <div className="admin-content" inert={mobileOpen}>
    <header className="admin-header"><div className="admin-header-left">
@@ -57,7 +57,7 @@ export function GarageCards({data,onSelect,onOpen,compact=false}:{data:any;onSel
  return <div className={'admin-garage-cards'+(compact?' compact':'')}>
  {orderedGarages(data.units).map(u=>{const brand=GARAGE_BRANDING[u.id],count=data.vehicles.filter((v:any)=>v.unit_id===u.id).length;
  return <article className="admin-garage-card" key={u.id}><button type="button" className="garage-card-main" onClick={()=>onSelect(u.id)} aria-label={'Abrir garagem '+(brand?.label||u.name)}>
-  <span className="garage-cover">{brand?<img src={GARAGE_LOGOS[brand.logo]} alt={brand.logo==='sptrans'?'SPTrans':brand.label}/>:<I.Warehouse size={46}/>}</span>
+  <span className="garage-cover">{brand?<img src={GARAGE_LOGOS[brand.logo]} alt={brand.logo==='transwolff'?'Transwolff':brand.label}/>:<I.Warehouse size={46}/>}</span>
   <span className="garage-card-info"><strong>{brand?.label||u.name}</strong>{brand?.operator&&<small>{brand.operator}</small>}<span className="garage-meta">{brand&&<span>Área {brand.area} · {brand.lot}</span>}{brand&&<span>Prefixos {brand.prefix}xxx</span>}</span><span className="garage-card-count"><I.Bus size={16}/><b>{count.toLocaleString('pt-BR')}</b> veículos cadastrados<I.ChevronRight className="garage-arrow" size={17}/></span></span>
  </button>{onOpen&&<div className="garage-card-actions"><button type="button" onClick={()=>onOpen(u.id,'Recibos / O.S.')}><I.ReceiptText size={15}/> O.S.</button><button type="button" onClick={()=>onOpen(u.id,'Estoque por unidade')}><I.Boxes size={15}/> Estoque</button></div>}</article>})}
  {!data.units.length&&<p>Nenhuma garagem cadastrada.</p>}
