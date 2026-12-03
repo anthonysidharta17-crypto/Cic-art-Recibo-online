@@ -1,13 +1,14 @@
 {
   "name": "cic-art-app",
   "private": true,
-  "version": "0.8.2",
+  "version": "0.8.3",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node tests/admin-ui.test.mjs && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:api": "node tests/worker.test.mjs"
+    "test:api": "node tests/worker.test.mjs",
+    "test:admin": "node tests/admin-navigation.test.mjs && node tests/admin-ui.test.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "5.0.4",
@@ -24,3 +25,4 @@
     "@types/react-dom": "~19.1.0"
   }
 }
+
