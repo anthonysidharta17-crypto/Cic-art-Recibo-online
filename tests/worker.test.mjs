@@ -34,5 +34,28 @@ assert.equal((await req('photos/'+receipt,undefined,admin)).length,4);
 await req('price',{id:m,price:35},admin);
 const report=await req('receipts?scope=export',undefined,admin);assert.equal(JSON.parse(report[0].items)[0].price,18.75);
 await req('receipt-price',{id:receipt,material_id:m,price:1},admin,409);
+
+// Technical reference viewer: isolate the upstream, validate the exact allowlist and roles.
+const references=(await import('../src/vehicle-layouts.json',{with:{type:'json'}})).default;
+assert.equal(references.length,88);
+assert.equal(new Set(references.map(r=>r.id)).size,88);
+for(const r of references){const u=new URL(r.url);assert.equal(u.hostname,'www.sptrans.com.br');assert.match(u.pathname,/^\/media\/.*\.pdf$/i);assert.ok(r.name&&r.year);}
+const originalFetch=globalThis.fetch;let fetched=0;
+globalThis.fetch=async(url,options)=>{
+  fetched++;assert.equal(url,references[0].url);assert.equal(options.redirect,'error');assert.equal(options.headers.authorization,undefined);
+  return new Response('%PDF-1.7\nMock reference file',{headers:{'content-type':'application/pdf'}});
+};
+try{
+  await req('vehicle-layouts/'+references[0].id,undefined,undefined,401);
+  await req('vehicle-layouts/'+references[0].id,undefined,supply,403);
+  await req('vehicle-layouts/https%3A%2F%2Fexample.test',undefined,employee,404);
+  assert.equal(fetched,0);
+  const pdf=await req('vehicle-layouts/'+references[0].id,undefined,employee);
+  assert.equal(new TextDecoder().decode(pdf.slice(0,5)),'%PDF-');
+  assert.equal(fetched,1);
+  globalThis.fetch=async()=>new Response('<html>Not a PDF</html>');
+  await req('vehicle-layouts/'+references[0].id,undefined,employee,502);
+}finally{globalThis.fetch=originalFetch;}
+
 await req('logout',{},employee);await req('data',undefined,employee,401);
 console.log('TOTAL',n,'API checks + database assertions');

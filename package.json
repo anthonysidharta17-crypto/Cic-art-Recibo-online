@@ -1,7 +1,7 @@
 {
   "name": "cic-art-app",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.8.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -15,7 +15,8 @@
     "typescript": "5.9.3",
     "react": "19.1.1",
     "react-dom": "19.1.1",
-    "lucide-react": "0.468.0"
+    "lucide-react": "0.468.0",
+    "pdfjs-dist": "5.4.624"
   },
   "devDependencies": {
     "wrangler": "^4.45.0",

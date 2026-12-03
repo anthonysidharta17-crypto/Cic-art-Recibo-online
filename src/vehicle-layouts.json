@@ -1,0 +1,706 @@
+[
+  {
+    "id": "sptrans-27",
+    "name": "Midiônibus - Caio – Apache – MBB OF-1519 VE.01.020.1-1-R3",
+    "manufacturer": "Caio",
+    "category": "Midiônibus",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12753/ve-01-020-1-1-r3-midionibus-caio-apache-mbb_of-1519.pdf?v=11082022_1145"
+  },
+  {
+    "id": "sptrans-28",
+    "name": "Midiônibus - Mascarello - Gran Via – VW 17.260 VE.01.021.1-1-R2",
+    "manufacturer": "Mascarello",
+    "category": "Midiônibus",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12754/ve-01-021-1-1-r2-midionibus-mascarello-gran_via-vw_17-260.pdf?v=11082022_1144"
+  },
+  {
+    "id": "sptrans-29",
+    "name": "Básico - Caio – Apache – MBB OF-1724 VE.01.050.1-1-R3",
+    "manufacturer": "Caio",
+    "category": "Básico",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12755/ve-01-050-1-1-r3-basico-caio-apache-mbb_of-1724.pdf?v=11082022_1144"
+  },
+  {
+    "id": "sptrans-30",
+    "name": "Super Articulado - Caio – Millennium BRT – MBB O500 UDA VE.01.110.1-1-R4",
+    "manufacturer": "Caio",
+    "category": "Superarticulado",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12756/ve-01-110-1-1-r4-superarticulado-caio-millennium_brt-mbb_o500_uda.pdf?v=11082022_1145"
+  },
+  {
+    "id": "sptrans-31",
+    "name": "Biarticulado - Caio - TOP BUS BRT – Volvo B9 - SALF VE.01.200.1-1-R1",
+    "manufacturer": "Caio",
+    "category": "Biarticulado",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12757/ve-01-200-1-1-r1-biarticulado-caio-top_bus_brt-volvo_b9-salf.pdf?v=11082022_1145"
+  },
+  {
+    "id": "sptrans-32",
+    "name": "Articulado - Caio – Millennium BRT – MBB O500 UA VE.01.210.1-1-R2",
+    "manufacturer": "Caio",
+    "category": "Articulado",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12758/ve-01-210-1-1-r2-articulado-caio-millennium_brt-mbb_o500_ua.pdf?v=11082022_1146"
+  },
+  {
+    "id": "sptrans-33",
+    "name": "Padron - Caio - Millennium IV – MBB O500 U VE.01.400.1-1-R4",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12759/ve-01-400-1-1-r4-padron-caio-millennium_iv-mbb_o500_u.pdf?v=11082022_1146"
+  },
+  {
+    "id": "sptrans-34",
+    "name": "Padron - Caio – Millennium BRT – MBB O500 U VE.01.401.1-1-R4",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12760/ve-01-401-1-1-r4-padron-caio-millennium_brt-mbb_o500_u.pdf?v=11082022_1146"
+  },
+  {
+    "id": "sptrans-35",
+    "name": "Padron - Caio – Millennium BRT – MBB O500 U - sem ar VE.01.402.1-1-R1",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12761/ve-01-402-1-1-r1-padron-caio-millennium_brt-mbb_o500_u-sem_ar.pdf?v=11082022_1147"
+  },
+  {
+    "id": "sptrans-36",
+    "name": "Padron – Caio – Millennium BRT – Scania K250 UB4X2LB – sem ar VE.01.403.1-1-R1",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12762/ve-01-403-1-1-r1-padron-caio-millennium_brt-scania_k250_ub4x2lb-sem_ar.pdf?v=11082022_1147"
+  },
+  {
+    "id": "sptrans-37",
+    "name": "Padron - Caio – Millennium III BRT – Scania K310 - sem ar VE.01.450.1-1-R4",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12763/ve-01-450-1-1-r4-padron-caio-millennium_iii_brt-scania_k310-sem_ar.pdf?v=11082022_1147"
+  },
+  {
+    "id": "sptrans-38",
+    "name": "Padron Power - Caio Millennium IV - BYD D9W VE.01.500.1-1-R2",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12764/ve-01-500-1-1-r2-padron_power-caio-millennium_iv-byd_d9w.pdf?v=11082022_1148"
+  },
+  {
+    "id": "sptrans-39",
+    "name": "Padron Power - Marcopolo – Torino G7 - BYD D9W VE.01.600.1-1-R2",
+    "manufacturer": "Marcopolo",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12765/ve-01-600-1-1-r2-padron_power-marcopolo-torino_g7-byd_d9w.pdf?v=11082022_1148"
+  },
+  {
+    "id": "sptrans-40",
+    "name": "Padron - Caio – Millennium III BRT – Scania K270 - Trólebus VE.01.700.1-1-R1",
+    "manufacturer": "Caio",
+    "category": "Trólebus",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12766/ve-01-700-1-1-r1-padron-caio-millennium_iii_brt-scania_k270-trolebus.pdf?v=11082022_1149"
+  },
+  {
+    "id": "sptrans-41",
+    "name": "Padron - Caio - Millennium III - MBB O500 - Trólebus VE.01.701.1-1-R1",
+    "manufacturer": "Caio",
+    "category": "Trólebus",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12767/ve-01-701-1-1-r1-padron-caio-millennium_iii-mbb_o500-trolebus.pdf?v=11082022_1149"
+  },
+  {
+    "id": "sptrans-42",
+    "name": "Miniônibus - Caio – Urbano F2400 – MBB LO916C VE.02.030.1-1-R4",
+    "manufacturer": "Caio",
+    "category": "Mini / micro",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12768/ve-02-030-1-1-r4-minionibus-caio-urbano_f2400-mbb_lo916c.pdf?v=11082022_1149"
+  },
+  {
+    "id": "sptrans-43",
+    "name": "Miniônibus - Neobus - Thunder+ - VW 9.160 OD VE.02.031.1-1-R3",
+    "manufacturer": "Neobus",
+    "category": "Mini / micro",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12769/ve-02-031-1-1-r3-minionibus-neobus-thunder_-vw_9-160_od.pdf?v=11082022_1150"
+  },
+  {
+    "id": "sptrans-44",
+    "name": "Miniônibus - Mascarello – Micro City S3 – Agrale MA 10 VE.02.300.1-1-R3",
+    "manufacturer": "Mascarello",
+    "category": "Mini / micro",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12770/ve-02-300-1-1-r3-minionibus-mascarello-micro_city_s3-agrale_ma_10.pdf?v=11082022_1150"
+  },
+  {
+    "id": "sptrans-45",
+    "name": "Microônibus – MBB - Sprinter 415CDI VE.04.001.1-1-R1",
+    "manufacturer": "Outros",
+    "category": "Mini / micro",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12771/ve-04-001-1-1-r1-microonibus-mbb-sprinter_415cdi.pdf?v=11082022_1150"
+  },
+  {
+    "id": "sptrans-172",
+    "name": "e Basico 0358429 e Volksbus 22L e Millennium VW",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18218/e-basico_0358429_e-volksbus-22l-e-millennium-vw.pdf?v=02072026_1446"
+  },
+  {
+    "id": "sptrans-173",
+    "name": "e Midiônibus 035.7416 MBB OF 1721 eMILLENNIUM ELETRA",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18210/emidi%C3%B4nibus-0357416-mbb-of1721-l-emillennium-eletra.pdf?v=01072026_0906"
+  },
+  {
+    "id": "sptrans-175",
+    "name": "e Miniônibus 01.VE005.2026 ANKAI 9mts",
+    "manufacturer": "Ankai",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18383/e-minionibus_01-ve005-2026_ankai_9mts.pdf?v=14102026_1133"
+  },
+  {
+    "id": "sptrans-176",
+    "name": "e Articulado BRT BYD BC22 nº 01.VE004.2026(035.8513) e Millennium CAIO",
+    "manufacturer": "CAIO",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18382/e-articulado-byd-bc22-espaco-para-bike-0358513.pdf?v=13102026_1148"
+  },
+  {
+    "id": "sptrans-177",
+    "name": "e Midiônibus VW 17.230 BLU ELECTRIC 015.14568",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18152/e-midionibus_015_14568_vw17230_eapache-vip-v_caio-piso-alto-10-mts_-blu-electric.pdf?v=01072026_0907"
+  },
+  {
+    "id": "sptrans-178",
+    "name": "ePadron BYD 035.7348",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18155/e-padron_035-7348_byd-d9w_-e-millennium_piso-baixo_byd.pdf?v=01072026_0906"
+  },
+  {
+    "id": "sptrans-179",
+    "name": "e Articulado 035.7446 1 MBB O500 UDA 21mts e Millennium CAIO ELETRA 035.7446 1",
+    "manufacturer": "CAIO",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18188/0357446_1-e-articulado-e-millennium-mbb-o500-uda-21mts-_-eletra.pdf?v=01072026_0906"
+  },
+  {
+    "id": "sptrans-180",
+    "name": "e-Articulado BRT MILLENNIUM BYD D11B 23 mts 035.7840 05/2026",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18021/0357840_earticulado-brt_-millennium-byd-d11b.pdf?v=01072026_0905"
+  },
+  {
+    "id": "sptrans-181",
+    "name": "eBasico BYD 035.7864",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18154/e-basico_035_7864_byd-d9w_e-millennium_piso-baixo_byd.pdf?v=01072026_0907"
+  },
+  {
+    "id": "sptrans-182",
+    "name": "e-MIDI ônibus Low Entry MASCARELLO BC10 19410 BYD 32.796 maio/26",
+    "manufacturer": "MASCARELLO",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18022/e-midi%C3%B4nibus_low-entry_mascarello_bc10-19-410_byd-32796-maio26.pdf?v=01072026_0908"
+  },
+  {
+    "id": "sptrans-183",
+    "name": "e - Articulado 035.7446-1 Low Entry CAIO eMILLENNIUM MBB O500UDA - ELETRA Junho/2026",
+    "manufacturer": "CAIO",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18131/e-articulado_-0357446_1-low-entry-emillennium-mbb-o500-uda-eletra.pdf?v=01072026_0908"
+  },
+  {
+    "id": "sptrans-184",
+    "name": "e-PADRON LOW ENTRY MASCARELLO BC12 - 19.410 BYD Junho/2026",
+    "manufacturer": "MASCARELLO",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18129/e-padron-_-low-entry_mascarello_bc12_19_410_byd.pdf?v=01072026_0908"
+  },
+  {
+    "id": "sptrans-185",
+    "name": "e Padron 13128046 MARCOPOLO ATTIVI LOW ENTRY MBB EO500U",
+    "manufacturer": "MARCOPOLO",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18524/e-padron_13128046_marcopollo-attivi_low-entry_mbbeo500u-nov26.pdf?v=16112026_1631"
+  },
+  {
+    "id": "sptrans-186",
+    "name": "e Básico 13150009 MARCOPOLO ATTIVI LOW ENTRY TORINO G7",
+    "manufacturer": "MARCOPOLO",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18525/e-basico_13150009_attivi-marcopolo-low-entry_torino-g7.pdf?v=16112026_1632"
+  },
+  {
+    "id": "sptrans-187",
+    "name": "e-Padron 035 8485 Emillennium VOLVO BZR 01 VE002 2026 Outubro/2026",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/18355/e-padron-_035-8485_-emillennium_-volvo-bzr-_-01-ve002-2026.pdf?v=01102026_1007"
+  },
+  {
+    "id": "sptrans-188",
+    "name": "eBásico - Chassi MBB O500U VE.01.501.1.1-R0",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/13672/ve-01-501-1-1-r0-ebasico-emillennium-mbb-o500u_eletrico-ee_5950.pdf?v=01072026_0928"
+  },
+  {
+    "id": "sptrans-189",
+    "name": "ePadron - Chassi Scania KUB 6x2 - 15 metros VE.01.502.1.1-R0",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/13673/ve-01-502-1-1-r0-epadron-emillennium-scania_kub_6x2_4_eletrico-ee_7060-1500.pdf?v=01072026_0927"
+  },
+  {
+    "id": "sptrans-190",
+    "name": "ePadron - Chassi BYD D9W VE.01.503.1.1-R0",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/13674/ve-01-503-1-1-r0-epadron-emillennium-byd-d9w-ee_6350.pdf?v=01072026_0926"
+  },
+  {
+    "id": "sptrans-191",
+    "name": "eArticulado - Chassi MBB O500 - 21 metros VE.01.505.1.1-R0",
+    "manufacturer": "Outros",
+    "category": "Elétricos",
+    "year": 2026,
+    "url": "https://www.sptrans.com.br/media/13675/ve-01-505-1-1-r0-earticulado-emillennium-mbb-o500u-ee-5780-7600-1600.pdf?v=01072026_0926"
+  },
+  {
+    "id": "sptrans-46",
+    "name": "Van - Mercedes Benz - Sprinter 415 CDI - Com ar condicionado AT.01.001",
+    "manufacturer": "Outros",
+    "category": "Atende+",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12748/at-01-001-1-1-r1-mbb-sprinter-415-cdi.pdf?v=09082022_1440"
+  },
+  {
+    "id": "sptrans-47",
+    "name": "Van - Fiat - Ducato Multi - Com ar condicionado AT.02.001",
+    "manufacturer": "Outros",
+    "category": "Atende+",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12746/at-02-001-1-3-r1-fiat-ducato.pdf?v=09082022_1438"
+  },
+  {
+    "id": "sptrans-48",
+    "name": "Miniônibus - Mascarello - Iveco 70 C17 HD Com ar condicionado AT.03.001",
+    "manufacturer": "Mascarello",
+    "category": "Atende+",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12749/at-03-001-1-2-r1-mascarello-iveco-70-c17-hd.pdf?v=09082022_1440"
+  },
+  {
+    "id": "sptrans-49",
+    "name": "Miniônibus - Marcopolo - Volare V8L AT.04.001",
+    "manufacturer": "Marcopolo",
+    "category": "Atende+",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12745/at-04-001-1-1-r1-marcopolo-volare.pdf?v=09082022_1439"
+  },
+  {
+    "id": "sptrans-50",
+    "name": "Van - Renault - Master - Com ar condicionado AT.05.001",
+    "manufacturer": "Outros",
+    "category": "Atende+",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12747/at-05-001-1-1-r1-renault-master.pdf?v=09082022_1440"
+  },
+  {
+    "id": "sptrans-192",
+    "name": "Miniônibus NÁSCERE VW 1021831 - Avaliada",
+    "manufacturer": "Bepobus",
+    "category": "Mini / micro",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5110/1021831-mini%C3%B4nibus-n%C3%A1scere-vw-9-160-ee-4300-avaliada.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-193",
+    "name": "Midiônibus MBB 1025257 - OF 1721 - CITTÁ Urbano",
+    "manufacturer": "Bepobus",
+    "category": "Midiônibus",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12828/1025257-midionibus-mbb_of_1721-ee-4300.pdf?v=19102022_1000"
+  },
+  {
+    "id": "sptrans-194",
+    "name": "Midiônibus WV 1027001 - 17.230 - CITTÁ Urbano",
+    "manufacturer": "Bepobus",
+    "category": "Midiônibus",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12829/1027001-midionibus-citta-vw_17-230-ee_4300.pdf?v=19102022_1001"
+  },
+  {
+    "id": "sptrans-195",
+    "name": "ePadron VW 0357704 - VW 18.280 - EMillennium",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2024,
+    "url": "https://www.sptrans.com.br/media/14624/0357704-epadron-emillennium-vw-18-280-ee-6365.pdf?v=12062024_1047"
+  },
+  {
+    "id": "sptrans-196",
+    "name": "Padron - MBB 0356776 - O500U Millennium IV",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5325/0356776-padron-mbb-o500u-millennium-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-197",
+    "name": "Articulado 18m - MBB 0356777 - O500 UA Millennium IV",
+    "manufacturer": "Caio",
+    "category": "Articulado",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5321/0356777-articulado-18-m-mbb-o500-ua-millennium-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-198",
+    "name": "Miniônibus - MBB 0356782 - LO 916 F 2400",
+    "manufacturer": "Caio",
+    "category": "Mini / micro",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5324/0356782-mini%C3%B4nibus-mbb-lo-916-f-2400.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-199",
+    "name": "Midiônibus - MBB 0356783 - OF 1519 Apache VIP IV",
+    "manufacturer": "Caio",
+    "category": "Midiônibus",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5322/0356783-midi%C3%B4nibus-mbb-of-1519-apache-vip-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-200",
+    "name": "Básico - MBB 0356784 - OF 1724 Apache VIP IV",
+    "manufacturer": "Caio",
+    "category": "Básico",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5323/0356784-b%C3%A1sico-mbb-of-1724-apache-vip-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-201",
+    "name": "Básico - VW 0356785 - 17230 Apache VIP IV",
+    "manufacturer": "Caio",
+    "category": "Básico",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5318/0356785-b%C3%A1sico-vw-17230-apache-vip-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-202",
+    "name": "Padron - VW 0356800 - 18280 Millennium IV",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5320/0356800-padron-vw-18280-millennium-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-203",
+    "name": "Básico - VW 0356861 - 17260 Apache VIP IV",
+    "manufacturer": "Caio",
+    "category": "Básico",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5319/0356861-b%C3%A1sico-vw-17260-apache-vip-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-204",
+    "name": "Super Articulado 03569021 - Millenium BRT",
+    "manufacturer": "Caio",
+    "category": "Superarticulado",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5616/0356902_1-supearticulado-mbb-o500-millenium-brt.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-205",
+    "name": "Midiônibus - VW 0356917 - 15.190 - Apache VIP IV",
+    "manufacturer": "Caio",
+    "category": "Midiônibus",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/6347/0356917-midi%C3%B4nibus-vw15190-apache-vip-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-206",
+    "name": "Articulado 18m - Scania 0356926 - K310 UA - Millennium IV",
+    "manufacturer": "Caio",
+    "category": "Articulado",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/6346/0356926-articulado-scania-k310-ua-millenium-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-207",
+    "name": "Padron - Volvo 0356935 - B250R - Millennium IV",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/10415/0356935-padron-volvo-b250r-millennium-iv.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-208",
+    "name": "Padron Power - CAETANOBUS 0356938 - CAETANOBUS - Millennium BRT II",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/6348/0356938-padron-power-millennium-brt-ii-caetanobus-ee-5845.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-209",
+    "name": "Miniônibus - VW 0356947 - 9.160 - F2400",
+    "manufacturer": "Caio",
+    "category": "Mini / micro",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/6349/0356947-mini%C3%B4nibus-vw-9-160-f2400.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-210",
+    "name": "Midiônibus - VW 0357004 - 15190 - Apache Vip V",
+    "manufacturer": "Caio",
+    "category": "Midiônibus",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/11999/0357004-midionibus-vw15190-apache-vip-v.pdf?v=07072021_0915"
+  },
+  {
+    "id": "sptrans-211",
+    "name": "Básico MBB 0357019 - OF 1724 - Apache Vip V",
+    "manufacturer": "Caio",
+    "category": "Básico",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12940/0357019-b%C3%A1sico-mbb-of-1724-apache-vip-v.pdf?v=28112022_1040"
+  },
+  {
+    "id": "sptrans-212",
+    "name": "Midiônibus - MBB 0357071 - OF 1519 - Apache VIP V",
+    "manufacturer": "Caio",
+    "category": "Midiônibus",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/12322/0357071-midi%C3%B4nibus-mbb-of-1519-apache-vip-v-ee-4300-1.pdf?v=06122021_1014"
+  },
+  {
+    "id": "sptrans-213",
+    "name": "Padron - Scania 0357074 - K360 UB-6x2 - BRT II",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/12321/0357074-padron-millenium-brt-ii-scania-k360-ub6x2-ee-6850-1500-com-ar.pdf?v=06122021_1014"
+  },
+  {
+    "id": "sptrans-214",
+    "name": "Básico - MBB 0357126 - VW 15.190 - Foz Super 2500",
+    "manufacturer": "Caio",
+    "category": "Básico",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12704/0357126-basico-foz-super-2500-vw-15-190-ee-5950-com-ar.pdf?v=18072022_1217"
+  },
+  {
+    "id": "sptrans-215",
+    "name": "Padron - Millennium V - Volvo 0357213 - Padron - Millennium V - Volvo - B250R 4x2 URB",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12775/0357213-padron-millennium_iv-volvo-b250r_4x2_urb.pdf?v=05092022_0929"
+  },
+  {
+    "id": "sptrans-216",
+    "name": "Padron - Millennium V - MBB 0357215 - Padron - Millennium V - MBB - O500U",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12776/0357215-padron-millennium_iv-mbb-o500_u.pdf?v=05092022_0929"
+  },
+  {
+    "id": "sptrans-217",
+    "name": "Padron - Millennium V - Volvo 0357222 - Padron - Millennium V - Volvo - B250R 4x2 URB",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12781/0357222-padron-millennium-v-volvo-b250r-4x2-urb.pdf?v=05092022_0946"
+  },
+  {
+    "id": "sptrans-218",
+    "name": "Articulado MBB 0357243 - O500 - Millennium V",
+    "manufacturer": "Caio",
+    "category": "Articulado",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12831/0357243-articulado-millennium_v-mbb-o500_ua-ee_2836-5250-6700.pdf?v=19102022_1002"
+  },
+  {
+    "id": "sptrans-219",
+    "name": "eBásico MBB 0357301 2 - O500U - EMillennium",
+    "manufacturer": "Caio",
+    "category": "Básico",
+    "year": 2023,
+    "url": "https://www.sptrans.com.br/media/13759/0357301_2-ebasico-emillennium-mbb-o500u_eletrico-ee_5950.pdf?v=11092023_1126"
+  },
+  {
+    "id": "sptrans-220",
+    "name": "ePadron Scania 0357306 3 - KUB 6x2 - EMillennium",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2023,
+    "url": "https://www.sptrans.com.br/media/13760/0357306_3-epadron-emillennium-scania_kub_6x2_4_eletrico-ee_7060_-1500.pdf?v=11092023_1127"
+  },
+  {
+    "id": "sptrans-221",
+    "name": "ePadron Scania 0357338 - KUB 6x2 - Millennium IV",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2023,
+    "url": "https://www.sptrans.com.br/media/13761/0357338-epadron-millennium_iv-scania_kub_6x2_4_eletrico-ee_7060_-1500.pdf?v=11092023_1127"
+  },
+  {
+    "id": "sptrans-222",
+    "name": "ePadron BYD 0357348 - D9W - EMillennium",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2023,
+    "url": "https://www.sptrans.com.br/media/13762/0357348-epadron-emillennium-byd-d9w-ee_6350.pdf?v=11092023_1127"
+  },
+  {
+    "id": "sptrans-223",
+    "name": "eArticulado 0357446 1 - O500 UDA - EMillennium",
+    "manufacturer": "Caio",
+    "category": "Articulado",
+    "year": 2023,
+    "url": "https://www.sptrans.com.br/media/13763/0357446_1-earticulado-emillennium-mbb-o500_uda_eletrico-5780-7600-1600.pdf?v=11092023_1128"
+  },
+  {
+    "id": "sptrans-224",
+    "name": "ePadron MBB 0357506 - ECBC - EMillennium",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2023,
+    "url": "https://www.sptrans.com.br/media/13764/0357506-epadron-emillennium-mbb_ecbc-ee_6705.pdf?v=11092023_1128"
+  },
+  {
+    "id": "sptrans-225",
+    "name": "ePadron Volvo 0357692 - B250R 4x2 - EMillennium",
+    "manufacturer": "Caio",
+    "category": "Padron",
+    "year": 2024,
+    "url": "https://www.sptrans.com.br/media/14623/0357692-epadron-emillennium-volvo-b250r4x2-ee-6555.pdf?v=12062024_1047"
+  },
+  {
+    "id": "sptrans-226",
+    "name": "eBasico BYD 0357864 - D9W - EMillennium",
+    "manufacturer": "Caio",
+    "category": "Outros",
+    "year": 2024,
+    "url": "https://www.sptrans.com.br/media/15011/0357864_ebasico-emillennium-byd-d9w-ee_6350.pdf?v=03122024_1040"
+  },
+  {
+    "id": "sptrans-227",
+    "name": "Padron - VW 13799 - 18.280 - Gran Via",
+    "manufacturer": "Mascarello",
+    "category": "Padron",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5344/13799-padron-vw-18280-gran-via.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-228",
+    "name": "Básico - VW 14036 - 17230 - Gran Via",
+    "manufacturer": "Mascarello",
+    "category": "Básico",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5531/14036-ba-sico-vw-17230-gran-via.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-229",
+    "name": "Básico - VW 14039 - 17260 Gran Via",
+    "manufacturer": "Mascarello",
+    "category": "Básico",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/5328/14039-b%C3%A1sico-vw-17260-gran-via-1.pdf?v=27062021_2146"
+  },
+  {
+    "id": "sptrans-231",
+    "name": "Midiônibus - Mascarello - Gran Via 24199 - Midiônibus - Mascarello - Gran Via - VW 17.230",
+    "manufacturer": "Mascarello",
+    "category": "Midiônibus",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12780/24199-midi%C3%B4nibus-mascarello-gran-via-vw-17-230.pdf?v=05092022_0948"
+  },
+  {
+    "id": "sptrans-232",
+    "name": "Miniônibus VW 24473 - 9.160 - Micro S3",
+    "manufacturer": "Mascarello",
+    "category": "Mini / micro",
+    "year": 2022,
+    "url": "https://www.sptrans.com.br/media/12830/24473-minionibus-micro_s3-wv_9-160-ee_4300.pdf?v=19102022_1002"
+  },
+  {
+    "id": "sptrans-233",
+    "name": "Básico - VW 11770276 - VW 17.260 - Torino S Plus",
+    "manufacturer": "Marcopolo",
+    "category": "Básico",
+    "year": 2021,
+    "url": "https://www.sptrans.com.br/media/11998/11770276-basico-vw-17-260-torino-s-plus-ee-5950.pdf?v=05072021_1714"
+  },
+  {
+    "id": "sptrans-234",
+    "name": "eBásico 12827933 - Marcopolo - ATTIVI",
+    "manufacturer": "Marcopolo",
+    "category": "Básico",
+    "year": 2023,
+    "url": "https://www.sptrans.com.br/media/13758/12827933-ebasico-attivi-ee-6950.pdf?v=11092023_1124"
+  },
+  {
+    "id": "sptrans-235",
+    "name": "ePadron - MBB EO500U 12885782 - Marcopolo - ATTIVI",
+    "manufacturer": "Marcopolo",
+    "category": "Padron",
+    "year": 2024,
+    "url": "https://www.sptrans.com.br/media/14622/12885782-epadron-attivi-mbb-eo500u-ee-6650.pdf?v=12062024_0824"
+  },
+  {
+    "id": "sptrans-236",
+    "name": "e - Básico - BYD 13048205 - Marcopolo Torino - LOW ENTRY",
+    "manufacturer": "Marcopolo",
+    "category": "Básico",
+    "year": 2025,
+    "url": "https://www.sptrans.com.br/media/16420/e-basico-byd-13048205-marcopolo-torino-low-entry.pdf?v=13082025_1548"
+  },
+  {
+    "id": "sptrans-237",
+    "name": "ATTIVI LOW ENTRY MBB EO500U VE cod. Identidade visual n° 13128046",
+    "manufacturer": "Marcopolo",
+    "category": "Padron",
+    "year": 2025,
+    "url": "https://www.sptrans.com.br/media/15799/attivi_marcopollo_13128046_250411_080146.pdf?v=22042025_1259"
+  }
+]

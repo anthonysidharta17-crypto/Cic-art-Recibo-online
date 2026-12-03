@@ -1,3 +1,4 @@
+import vehicleLayouts from '../src/vehicle-layouts.json' with { type: 'json' };
 const SCHEMA = [
  'units(id TEXT PRIMARY KEY,name TEXT NOT NULL UNIQUE)',
  'users(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL UNIQUE,pass TEXT,salt TEXT,role TEXT,unit_id TEXT,history INTEGER DEFAULT 0,can_edit INTEGER DEFAULT 0,fails INTEGER DEFAULT 0,locked INTEGER DEFAULT 0)',
@@ -119,6 +120,29 @@ async function handle(req, env, ctx) {
   if (!me) fail('Entre novamente.', 401);
   const admin = me.role === 'ADMIN', onlyAdmin = () => admin || fail('Acesso exclusivo do administrador.', 403);
   if (path === 'logout') { await q('DELETE FROM sessions WHERE hash=?', hash).run(); return json({ ok: true }); }
+
+  // Public SPTrans technical drawings, accessed through the authenticated employee area.
+  // The caller supplies only a catalog ID, never a URL; no credentials are forwarded.
+  if (path.startsWith('vehicle-layouts/')) {
+    if (req.method !== 'GET') fail('Método não permitido.',405);
+    if (me.role !== 'EMPLOYEE' && !admin) fail('Sem permissão.',403);
+    const reference = vehicleLayouts.find(x => x.id === path.slice('vehicle-layouts/'.length));
+    if (!reference) fail('Layout não encontrado.',404);
+    const address = new URL(reference.url);
+    if (address.protocol !== 'https:' || address.hostname !== 'www.sptrans.com.br' || !address.pathname.startsWith('/media/') || !address.pathname.toLowerCase().endsWith('.pdf')) fail('Referência inválida.',502);
+    let upstream;
+    try { upstream = await fetch(address.href,{redirect:'error',headers:{accept:'application/pdf'},cf:{cacheTtl:86400,cacheEverything:true}}); }
+    catch { fail('Não foi possível consultar o arquivo da SPTrans. Use o link original.',502); }
+    if (!upstream.ok || !upstream.body) fail('Arquivo indisponível na SPTrans. Use o link original.',502);
+    const limit = 20*1024*1024;
+    if (Number(upstream.headers.get('content-length')||0)>limit) fail('Arquivo grande demais para visualização. Abra o original.',413);
+    const reader=upstream.body.getReader(),chunks=[];let size=0;
+    try {while(true){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>limit){await reader.cancel();fail('Arquivo grande demais para visualização. Abra o original.',413);}chunks.push(part.value);}}
+    catch(e){if(e.status)throw e;fail('Interrupção ao ler o PDF. Tente novamente.',502);}
+    const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+    if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')fail('O arquivo recebido não é um PDF válido.',502);
+    return new Response(bytes,{headers:{'content-type':'application/pdf','cache-control':'private,max-age=86400','x-content-type-options':'nosniff','content-disposition':'inline'}});
+  }
   const supply = me.role === 'SUPPLY', mine = 'SELECT unit_id FROM supply_units WHERE user_id=?';
   // avisos (push) em segundo plano: o recibo/pedido não espera o envio
   const bg = p => { const t = Promise.resolve(p).catch(e => console.error(e)); ctx?.waitUntil?.(t); return t; };
