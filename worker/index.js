@@ -19,6 +19,11 @@ let ready;
 const migrate = db => ready ||= (async () => {
   try {
     await db.batch(SCHEMA.map(t => db.prepare('CREATE TABLE IF NOT EXISTS ' + t)));
+    // Guard consumption and adjustments atomically; existing legacy negative balances can still be corrected upwards.
+    await db.batch([
+      db.prepare("CREATE TRIGGER IF NOT EXISTS stock_no_negative_insert BEFORE INSERT ON stock WHEN NEW.qty < 0 AND NOT EXISTS (SELECT 1 FROM stock WHERE unit_id=NEW.unit_id AND material_id=NEW.material_id) BEGIN SELECT RAISE(ABORT,'ESTOQUE_INSUFICIENTE'); END"),
+      db.prepare("CREATE TRIGGER IF NOT EXISTS stock_no_negative_update BEFORE UPDATE OF qty ON stock WHEN NEW.qty < 0 AND NEW.qty < OLD.qty BEGIN SELECT RAISE(ABORT,'ESTOQUE_INSUFICIENTE'); END")
+    ]);
     for (const [table, col, type] of LATE) {
       const cols = (await db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all()).results.map(c => c.name);
       if (!cols.includes(col)) await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`).run();
@@ -276,20 +281,44 @@ async function handle(req, env, ctx) {
       ...(photo ? [q('INSERT OR REPLACE INTO photos VALUES(?,?)', r.id, photo.data)] : [])]);
     return json({ ok: true });
   }
+  if (path === 'receipt-price') {
+    onlyAdmin();
+    const id = String(req.method==='POST'?body.id:url.searchParams.get('id')??'');
+    const r = await q('SELECT id,items,paid FROM receipts WHERE id=?', id).first();
+    if (!r) fail('Comprovante não encontrado.',404);
+    const items = JSON.parse(r.items);
+    if (req.method==='POST') {
+      if (r.paid) fail('Comprovante pago: preço congelado.',409);
+      const mid = String(body.material_id??'');
+      if(!items.some(i=>i.id===mid)) fail('Material não pertence a este comprovante.');
+      const value = price(body.price);
+      if(value===null) fail('Informe o valor unitário.');
+      const result=await q('INSERT INTO receipt_prices(receipt_id,material_id,price) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM receipts WHERE id=? AND paid IS NULL) ON CONFLICT(receipt_id,material_id) DO UPDATE SET price=excluded.price',id,mid,Math.round(value*100)/100,id).run();
+      if(!result.meta.changes) fail('Comprovante pago ou indisponível.',409);
+      return json({ok:true});
+    }
+    const saved = new Map((await all('SELECT material_id,price FROM receipt_prices WHERE receipt_id=?',id)).map(p=>[p.material_id,p.price]));
+    const current = new Map((await all('SELECT id,price FROM materials')).map(m=>[m.id,m.price]));
+    return json(items.map(i=>({...i,price:saved.get(i.id)??current.get(i.id)??null})));
+  }
   if (path === 'pay' && req.method === 'POST') {
     onlyAdmin(); const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
     if (!ids.length || ids.length > 50) fail('Selecione de 1 a 50 recibos por vez.');
     const marks = ids.map(() => '?').join(',');
     // sem número de O.S. não dá baixa
     if ((await q(`SELECT COUNT(*) n FROM receipts WHERE id IN (${marks}) AND os=''`, ...ids).first()).n) fail('Há recibo sem número de O.S. Complete a O.S. antes de dar baixa.');
-    await db.batch([q(`UPDATE receipts SET paid=COALESCE(paid,?), photo=NULL WHERE id IN (${marks})`, Date.now(), ...ids), q(`DELETE FROM photos WHERE id IN (${marks})`, ...ids)]);
+    // Preserve the signed document and freeze the price applied when payment is recorded.
+    const missing = await q(`SELECT COUNT(*) n FROM receipts r JOIN json_each(r.items) i LEFT JOIN materials m ON m.id=json_extract(i.value,'$.id') LEFT JOIN receipt_prices p ON p.receipt_id=r.id AND p.material_id=m.id WHERE r.id IN (${marks}) AND r.paid IS NULL AND COALESCE(p.price,m.price) IS NULL`, ...ids).first();
+    if(missing.n) fail('Há material sem preço. Precifique o comprovante antes de registrar o recebimento.');
+    await db.batch([q(`INSERT INTO receipt_prices(receipt_id,material_id,price) SELECT r.id,m.id,m.price FROM receipts r JOIN json_each(r.items) i JOIN materials m ON m.id=json_extract(i.value,'$.id') WHERE r.id IN (${marks}) AND r.paid IS NULL ON CONFLICT(receipt_id,material_id) DO UPDATE SET price=COALESCE(receipt_prices.price,excluded.price)`, ...ids),
+      q(`UPDATE receipts SET paid=COALESCE(paid,?) WHERE id IN (${marks})`, Date.now(), ...ids)]);
     return json({ ok: true });
   }
   // administrador: editar ou excluir recibo; o estoque da unidade acompanha a mudança
   if (path === 'receipt-edit' && req.method === 'POST') {
     const r = await q('SELECT * FROM receipts WHERE id=?', String(body.id ?? '')).first();
     if (!r || (!admin && (supply || me.can_edit !== 1 || r.unit_id !== me.unit_id))) fail('Recibo não encontrado.', 404);
-    if (!admin && r.paid) fail('Recibo já pago não pode ser editado.');
+    if (r.paid) fail('Recibo já pago não pode ser editado.');
     const materials = await all('SELECT * FROM materials'), qtys = new Map();
     for (const i of Array.isArray(body.items) ? body.items : []) {
       const n = Math.floor(Number(i?.quantity)); if (!(n >= 1)) continue; if (n > 999) fail('Quantidade máxima por material: 999.');
@@ -395,6 +424,7 @@ async function handle(req, env, ctx) {
 const inner = { async fetch(req, env, ctx) {
   if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
   try { await migrate(env.DB); return await handle(req, env, ctx); } catch (e) {
+    if (/ESTOQUE_INSUFICIENTE/.test(e.message)) return json({error:'Estoque insuficiente nesta garagem. Confira as quantidades ou solicite reposição.'},409);
     if (!e.status) console.error(e);
     return json({ error: e.status ? e.message : /UNIQUE/.test(e.message) ? 'Já cadastrado.' : 'Erro no servidor.' }, e.status || 500);
   }
