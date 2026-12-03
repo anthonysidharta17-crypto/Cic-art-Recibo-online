@@ -153,16 +153,16 @@
   },
   {
     "id": "sptrans-172",
-    "name": "e Basico 0358429 e Volksbus 22L e Millennium VW",
-    "manufacturer": "Outros",
+    "name": "eBásico Caio eMillennium — VW e-Volksbus 22L (0358429)",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18218/e-basico_0358429_e-volksbus-22l-e-millennium-vw.pdf?v=02072026_1446"
   },
   {
     "id": "sptrans-173",
-    "name": "e Midiônibus 035.7416 MBB OF 1721 eMILLENNIUM ELETRA",
-    "manufacturer": "Outros",
+    "name": "eMidiônibus Caio eMillennium — MBB OF 1721 / Eletra (0357416)",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18210/emidi%C3%B4nibus-0357416-mbb-of1721-l-emillennium-eletra.pdf?v=01072026_0906"
@@ -178,23 +178,23 @@
   {
     "id": "sptrans-176",
     "name": "e Articulado BRT BYD BC22 nº 01.VE004.2026(035.8513) e Millennium CAIO",
-    "manufacturer": "CAIO",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18382/e-articulado-byd-bc22-espaco-para-bike-0358513.pdf?v=13102026_1148"
   },
   {
     "id": "sptrans-177",
-    "name": "e Midiônibus VW 17.230 BLU ELECTRIC 015.14568",
-    "manufacturer": "Outros",
+    "name": "eMidiônibus Caio eApache VIP V — VW 17.230 / Blu Electric (015.14568)",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18152/e-midionibus_015_14568_vw17230_eapache-vip-v_caio-piso-alto-10-mts_-blu-electric.pdf?v=01072026_0907"
   },
   {
     "id": "sptrans-178",
-    "name": "ePadron BYD 035.7348",
-    "manufacturer": "Outros",
+    "name": "ePadron — eMillennium BYD D9W (035.7348)",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18155/e-padron_035-7348_byd-d9w_-e-millennium_piso-baixo_byd.pdf?v=01072026_0906"
@@ -202,7 +202,7 @@
   {
     "id": "sptrans-179",
     "name": "e Articulado 035.7446 1 MBB O500 UDA 21mts e Millennium CAIO ELETRA 035.7446 1",
-    "manufacturer": "CAIO",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18188/0357446_1-e-articulado-e-millennium-mbb-o500-uda-21mts-_-eletra.pdf?v=01072026_0906"
@@ -217,8 +217,8 @@
   },
   {
     "id": "sptrans-181",
-    "name": "eBasico BYD 035.7864",
-    "manufacturer": "Outros",
+    "name": "eBásico — eMillennium BYD D9W (035.7864)",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18154/e-basico_035_7864_byd-d9w_e-millennium_piso-baixo_byd.pdf?v=01072026_0907"
@@ -226,7 +226,7 @@
   {
     "id": "sptrans-182",
     "name": "e-MIDI ônibus Low Entry MASCARELLO BC10 19410 BYD 32.796 maio/26",
-    "manufacturer": "MASCARELLO",
+    "manufacturer": "Mascarello",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18022/e-midi%C3%B4nibus_low-entry_mascarello_bc10-19-410_byd-32796-maio26.pdf?v=01072026_0908"
@@ -234,7 +234,7 @@
   {
     "id": "sptrans-183",
     "name": "e - Articulado 035.7446-1 Low Entry CAIO eMILLENNIUM MBB O500UDA - ELETRA Junho/2026",
-    "manufacturer": "CAIO",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18131/e-articulado_-0357446_1-low-entry-emillennium-mbb-o500-uda-eletra.pdf?v=01072026_0908"
@@ -242,7 +242,7 @@
   {
     "id": "sptrans-184",
     "name": "e-PADRON LOW ENTRY MASCARELLO BC12 - 19.410 BYD Junho/2026",
-    "manufacturer": "MASCARELLO",
+    "manufacturer": "Mascarello",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18129/e-padron-_-low-entry_mascarello_bc12_19_410_byd.pdf?v=01072026_0908"
@@ -250,7 +250,7 @@
   {
     "id": "sptrans-185",
     "name": "e Padron 13128046 MARCOPOLO ATTIVI LOW ENTRY MBB EO500U",
-    "manufacturer": "MARCOPOLO",
+    "manufacturer": "Marcopolo",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18524/e-padron_13128046_marcopollo-attivi_low-entry_mbbeo500u-nov26.pdf?v=16112026_1631"
@@ -258,47 +258,47 @@
   {
     "id": "sptrans-186",
     "name": "e Básico 13150009 MARCOPOLO ATTIVI LOW ENTRY TORINO G7",
-    "manufacturer": "MARCOPOLO",
+    "manufacturer": "Marcopolo",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18525/e-basico_13150009_attivi-marcopolo-low-entry_torino-g7.pdf?v=16112026_1632"
   },
   {
     "id": "sptrans-187",
-    "name": "e-Padron 035 8485 Emillennium VOLVO BZR 01 VE002 2026 Outubro/2026",
-    "manufacturer": "Outros",
+    "name": "ePadron Caio eMillennium — Volvo BZR (0358485)",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/18355/e-padron-_035-8485_-emillennium_-volvo-bzr-_-01-ve002-2026.pdf?v=01102026_1007"
   },
   {
     "id": "sptrans-188",
-    "name": "eBásico - Chassi MBB O500U VE.01.501.1.1-R0",
-    "manufacturer": "Outros",
+    "name": "eBásico — eMillennium MBB O500U VE.01.501.1.1-R0",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/13672/ve-01-501-1-1-r0-ebasico-emillennium-mbb-o500u_eletrico-ee_5950.pdf?v=01072026_0928"
   },
   {
     "id": "sptrans-189",
-    "name": "ePadron - Chassi Scania KUB 6x2 - 15 metros VE.01.502.1.1-R0",
-    "manufacturer": "Outros",
+    "name": "ePadron — eMillennium Scania KUB 6x2 15 m VE.01.502.1.1-R0",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/13673/ve-01-502-1-1-r0-epadron-emillennium-scania_kub_6x2_4_eletrico-ee_7060-1500.pdf?v=01072026_0927"
   },
   {
     "id": "sptrans-190",
-    "name": "ePadron - Chassi BYD D9W VE.01.503.1.1-R0",
-    "manufacturer": "Outros",
+    "name": "ePadron — eMillennium BYD D9W VE.01.503.1.1-R0",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/13674/ve-01-503-1-1-r0-epadron-emillennium-byd-d9w-ee_6350.pdf?v=01072026_0926"
   },
   {
     "id": "sptrans-191",
-    "name": "eArticulado - Chassi MBB O500 - 21 metros VE.01.505.1.1-R0",
-    "manufacturer": "Outros",
+    "name": "eArticulado — eMillennium MBB O500 21 m VE.01.505.1.1-R0",
+    "manufacturer": "Caio",
     "category": "Elétricos",
     "year": 2026,
     "url": "https://www.sptrans.com.br/media/13675/ve-01-505-1-1-r0-earticulado-emillennium-mbb-o500u-ee-5780-7600-1600.pdf?v=01072026_0926"
