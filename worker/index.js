@@ -38,6 +38,7 @@ const enc = s => new TextEncoder().encode(s);
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc(s)));
 const derive = async (p, salt) => hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc(salt), iterations: 10000 },
   await crypto.subtle.importKey('raw', enc(p), 'PBKDF2', false, ['deriveBits']), 256));
+const cleanPrefix = v => {const raw=String(v??'').trim().replace(/\s+/g,' '),compact=raw.replace(/[\s-]+/g,'');return /^\d{5}$/.test(compact)?compact:raw;};
 const need = (v, label) => { v = String(v ?? '').trim(); if (!v || v.length > 200) fail('Preencha: ' + label); return v; };
 
 const b64u = {
@@ -125,7 +126,7 @@ async function handle(req, env, ctx) {
   // The caller supplies only a catalog ID, never a URL; no credentials are forwarded.
   if (path.startsWith('vehicle-layouts/')) {
     if (req.method !== 'GET') fail('Método não permitido.',405);
-    if (me.role !== 'EMPLOYEE' && !admin) fail('Sem permissão.',403);
+    if (!['EMPLOYEE','SUPPLY','ADMIN'].includes(me.role)) fail('Sem permissão.',403);
     const reference = vehicleLayouts.find(x => x.id === path.slice('vehicle-layouts/'.length));
     if (!reference) fail('Layout não encontrado.',404);
     const address = new URL(reference.url);
@@ -181,7 +182,7 @@ async function handle(req, env, ctx) {
   if (path === 'data') return json({ me,
     links: admin ? await all('SELECT * FROM supply_units') : [],
     units: admin ? await all('SELECT * FROM units ORDER BY name') : supply ? await all(`SELECT * FROM units WHERE id IN (${mine})`, me.id) : await all('SELECT * FROM units WHERE id=?', me.unit_id),
-    vehicles: admin ? await all('SELECT * FROM vehicles ORDER BY prefix') : await all('SELECT * FROM vehicles WHERE unit_id=? ORDER BY prefix', me.unit_id),
+    vehicles: admin ? await all('SELECT * FROM vehicles ORDER BY prefix') : supply ? await all(`SELECT * FROM vehicles WHERE unit_id IN (${mine}) ORDER BY prefix`,me.id) : await all('SELECT * FROM vehicles WHERE unit_id=? ORDER BY prefix', me.unit_id),
     materials: await matsFor(),
     stock: admin ? await all('SELECT * FROM stock') : supply ? await all(`SELECT * FROM stock WHERE unit_id IN (${mine})`, me.id) : [],
     users: admin ? await all('SELECT id,name,email,role,unit_id,history,can_edit FROM users ORDER BY name')
@@ -233,7 +234,7 @@ async function handle(req, env, ctx) {
     onlyAdmin(); const id = crypto.randomUUID();
     const unit = async () => (await q('SELECT id FROM units WHERE id=?', body.unit_id ?? '').first())?.id || fail('Escolha a unidade.');
     if (path === 'units') await q('INSERT INTO units VALUES(?,?)', id, need(body.name, 'nome')).run();
-    if (path === 'vehicles') await q('INSERT INTO vehicles VALUES(?,?,?)', id, await unit(), need(body.prefix, 'prefixo')).run();
+    if (path === 'vehicles') {const uid=await unit(),prefix=cleanPrefix(need(body.prefix,'prefixo'));if(prefix.length>20)fail('Prefixo muito longo.');if(await q("SELECT id FROM vehicles WHERE unit_id=? AND (prefix=? COLLATE NOCASE OR (length(?)=5 AND ? GLOB '[0-9][0-9][0-9][0-9][0-9]' AND replace(replace(prefix,' ',''),'-','')=?))",uid,prefix,prefix,prefix,prefix).first())fail('Prefixo já cadastrado nesta garagem.',409);await q('INSERT INTO vehicles VALUES(?,?,?)',id,uid,prefix.toUpperCase()).run();}
     if (path === 'materials') await q('INSERT INTO materials VALUES(?,?,?,?)', id, need(body.name, 'nome'), 'un.', price(body.price)).run();
     if (path === 'price') await q('UPDATE materials SET price=? WHERE id=?', price(body.price), body.id ?? '').run();
     if (path === 'users' && body.role !== 'SUPPLY') await addUser('EMPLOYEE', await unit());
@@ -265,7 +266,7 @@ async function handle(req, env, ctx) {
     const old = await q('SELECT author_id FROM receipts WHERE id=?', id).first();
     if (old) return old.author_id === me.id ? json({ ok: true }) : fail('Identificador já usado.', 409);
     // o funcionário digita o prefixo; se for novo na garagem dele, fica salvo para os próximos recibos
-    const typed = String(f.get('prefix') ?? '').trim().replace(/\s+/g, ' ');
+    const typed = cleanPrefix(f.get('prefix'));
     if (!typed) fail('Digite o prefixo do veículo.');
     if (typed.length > 20) fail('Prefixo muito longo.');
     if (!me.unit_id) fail('Seu usuário não tem garagem.');
@@ -282,7 +283,7 @@ async function handle(req, env, ctx) {
     const items = [...qtys].map(([x, n]) => { const m = materials.find(m => m.id === x); if (!m) fail('Material inválido.'); return { id: m.id, name: m.name, measure: m.measure, quantity: n }; });
     if (!items.length) fail('Informe a quantidade de ao menos um material.');
     const photo = await readPhoto(f), os = osText(f.get('os'));   // O.S. vazia = recibo pendente
-    const find = () => q('SELECT * FROM vehicles WHERE unit_id=? AND prefix=? COLLATE NOCASE', me.unit_id, typed).first();
+    const find = () => q("SELECT * FROM vehicles WHERE unit_id=? AND (prefix=? COLLATE NOCASE OR (length(?)=5 AND ? GLOB '[0-9][0-9][0-9][0-9][0-9]' AND replace(replace(prefix,' ',''),'-','')=?)) ORDER BY CASE WHEN prefix=? COLLATE NOCASE THEN 0 ELSE 1 END LIMIT 1", me.unit_id, typed,typed,typed,typed,typed).first();
     let v = await find();
     if (!v) { await q('INSERT OR IGNORE INTO vehicles VALUES(?,?,?)', crypto.randomUUID(), me.unit_id, typed.toUpperCase()).run(); v = await find(); }
     if (!v) fail('Prefixo inválido.');
@@ -351,10 +352,10 @@ async function handle(req, env, ctx) {
     if (!qtys.size) fail('Informe a quantidade de ao menos um material.');
     if (qtys.size > 30) fail('Muitos materiais no mesmo recibo.');
     const items = [...qtys].map(([x, n]) => { const m = materials.find(m => m.id === x); if (!m) fail('Material inválido.'); return { id: m.id, name: m.name, measure: m.measure, quantity: n }; });
-    const typed = String(body.prefix ?? '').trim().replace(/\s+/g, ' '), os = osText(body.os);
+    const typed = cleanPrefix(body.prefix), os = osText(body.os);
     if (!typed) fail('Digite o prefixo do veículo.'); if (typed.length > 20) fail('Prefixo muito longo.');
     if (r.paid && !os) fail('Recibo já pago precisa de número de O.S.');
-    const find = () => q('SELECT * FROM vehicles WHERE unit_id=? AND prefix=? COLLATE NOCASE', r.unit_id, typed).first();
+    const find = () => q("SELECT * FROM vehicles WHERE unit_id=? AND (prefix=? COLLATE NOCASE OR (length(?)=5 AND ? GLOB '[0-9][0-9][0-9][0-9][0-9]' AND replace(replace(prefix,' ',''),'-','')=?)) ORDER BY CASE WHEN prefix=? COLLATE NOCASE THEN 0 ELSE 1 END LIMIT 1", r.unit_id, typed,typed,typed,typed,typed).first();
     let v = await find();
     if (!v) { await q('INSERT OR IGNORE INTO vehicles VALUES(?,?,?)', crypto.randomUUID(), r.unit_id, typed.toUpperCase()).run(); v = await find(); }
     if (!v) fail('Prefixo inválido.');
@@ -403,6 +404,50 @@ async function handle(req, env, ctx) {
   }
   const sel = 'SELECT r.*,v.prefix,u.name author,n.name unit FROM receipts r JOIN vehicles v ON v.id=r.vehicle_id JOIN users u ON u.id=r.author_id JOIN units n ON n.id=r.unit_id ';
   const history = admin || me.history === 1;
+  // Browse all authorized receipts through compact prefix summaries, then load only the chosen vehicle.
+  if (path === 'receipt-prefixes' || path === 'receipt-details') {
+    if (req.method !== 'GET') fail('Método não permitido.',405);
+    const scope=url.searchParams.get('scope'), filters=[], args=[];
+    if(scope==='all'&&admin)filters.push("r.os<>''");
+    else if(scope==='mine'&&!supply){filters.push('r.author_id=?');args.push(me.id);}
+    else if(scope==='pending'&&!supply){filters.push("r.os=''");if(!admin){filters.push('r.author_id=?');args.push(me.id);}}
+    else if(scope==='edit'&&!admin&&!supply&&me.can_edit===1){filters.push('r.unit_id=?','r.paid IS NULL');args.push(me.unit_id);}
+    else if(scope==='unit'&&(history||supply)){
+      filters.push("r.os<>''");
+      if(supply){filters.push(`r.unit_id IN (${mine})`);args.push(me.id);}
+      else if(!admin){filters.push('r.unit_id=?');args.push(me.unit_id);}
+    } else fail('Consulta não autorizada.',403);
+    const unit=url.searchParams.get('unit');if(unit){filters.push('r.unit_id=?');args.push(unit);}
+    const search=String(url.searchParams.get('search')??'').trim().slice(0,100);
+    if(search){
+      const compact=search.replace(/[\s-]+/g,'').toUpperCase();
+      if(compact){filters.push("(instr(replace(replace(upper(v.prefix),' ',''),'-',''),?)>0 OR instr(lower(r.os),lower(?))>0)");args.push(compact,search);}
+      else{filters.push('instr(lower(v.prefix),lower(?))>0');args.push(search);}
+    }
+    const from=' FROM receipts r JOIN vehicles v ON v.id=r.vehicle_id JOIN users u ON u.id=r.author_id JOIN units n ON n.id=r.unit_id ';
+    const where=' WHERE '+filters.join(' AND ');
+    const cutoff=Date.now()-41*864e5;
+    const selected=url.searchParams.get('category')||'all';
+    if(!['all','open','late','paid'].includes(selected))fail('Situação inválida.');
+    // Only the administrator's existing billing tabs use these categories.
+    if(selected!=='all'&&!(admin&&scope==='all'))fail('Consulta não autorizada.',403);
+    const specific=selected==='paid'?' AND r.paid IS NOT NULL':selected==='late'?' AND r.paid IS NULL AND r.created<=?':selected==='open'?' AND r.paid IS NULL AND r.created>?':'';
+    const params=[...args,...(['late','open'].includes(selected)?[cutoff]:[])];
+    const page=Number(url.searchParams.get('page')||0);
+    if(!Number.isSafeInteger(page)||page<0||page>10000)fail('Página inválida.');
+    if(path==='receipt-prefixes'){
+      const counts=await q("SELECT COUNT(*) total,COALESCE(SUM(CASE WHEN r.paid IS NOT NULL THEN 1 ELSE 0 END),0) paid,COALESCE(SUM(CASE WHEN r.paid IS NULL AND r.created<=? THEN 1 ELSE 0 END),0) late,COALESCE(SUM(CASE WHEN r.paid IS NULL AND r.created>? THEN 1 ELSE 0 END),0) open"+from+where,cutoff,cutoff,...args).first();
+      const total=(await q("SELECT COUNT(DISTINCT r.vehicle_id) total"+from+where+specific,...params).first()).total;
+      const groups=await all("SELECT r.vehicle_id,v.prefix,r.unit_id,n.name unit,COUNT(*) count,MAX(r.created) last_created"+from+where+specific+" GROUP BY r.vehicle_id,v.prefix,r.unit_id,n.name ORDER BY v.prefix COLLATE NOCASE,n.name COLLATE NOCASE,r.vehicle_id LIMIT 100 OFFSET ?",...params,page*100);
+      return json({groups,total,counts});
+    }
+    const vehicle=url.searchParams.get('vehicle');if(!vehicle)fail('Selecione um prefixo.');
+    const detailWhere=where+specific+' AND r.vehicle_id=?';
+    const detailArgs=[...params,vehicle];
+    const total=(await q("SELECT COUNT(*) total"+from+detailWhere,...detailArgs).first()).total;
+    const items=await all('SELECT r.*,v.prefix,u.name author,n.name unit'+from+detailWhere+' ORDER BY r.created DESC,r.id DESC LIMIT 30 OFFSET ?',...detailArgs,page*30);
+    return json({items,total});
+  }
   if (path === 'receipts') {
     const scope = url.searchParams.get('scope');
     if (scope === 'week') {
@@ -439,7 +484,7 @@ async function handle(req, env, ctx) {
   }
   if (path.startsWith('photos/')) {
     const r = await q('SELECT * FROM receipts WHERE id=?', path.slice(7)).first();
-    if (!r || !(admin || r.author_id === me.id || (history && r.unit_id === me.unit_id) || linked.includes(r.unit_id))) fail('Foto não disponível.', 404);
+    if (!r || !(admin || r.author_id === me.id || (history && r.unit_id === me.unit_id) || (me.role==='EMPLOYEE' && me.can_edit===1 && !r.paid && r.unit_id===me.unit_id) || linked.includes(r.unit_id))) fail('Foto não disponível.', 404);
     const o = await q('SELECT data FROM photos WHERE id=?', r.id).first(); if (!o) fail('Foto não encontrada.', 404);
     return new Response(new Uint8Array(o.data), { headers: { 'content-type': r.photo, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
   }

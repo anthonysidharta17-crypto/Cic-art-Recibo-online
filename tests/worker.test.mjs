@@ -47,15 +47,57 @@ globalThis.fetch=async(url,options)=>{
 };
 try{
   await req('vehicle-layouts/'+references[0].id,undefined,undefined,401);
-  await req('vehicle-layouts/'+references[0].id,undefined,supply,403);
   await req('vehicle-layouts/https%3A%2F%2Fexample.test',undefined,employee,404);
   assert.equal(fetched,0);
   const pdf=await req('vehicle-layouts/'+references[0].id,undefined,employee);
   assert.equal(new TextDecoder().decode(pdf.slice(0,5)),'%PDF-');
-  assert.equal(fetched,1);
+  const supplyPdf=await req('vehicle-layouts/'+references[0].id,undefined,supply);
+  assert.equal(new TextDecoder().decode(supplyPdf.slice(0,5)),'%PDF-');
+  assert.equal(fetched,2);
   globalThis.fetch=async()=>new Response('<html>Not a PDF</html>');
   await req('vehicle-layouts/'+references[0].id,undefined,employee,502);
 }finally{globalThis.fetch=originalFetch;}
+
+// Compact O.S. lists and fleet scoping: use isolated fixtures, not production.
+const receipt2=crypto.randomUUID(),f2=form(receipt2,1);
+f2.set('prefix','12 345');f2.set('os','000002');
+await req('receipts',f2,employee);
+assert.equal(raw.prepare('SELECT COUNT(*) n FROM vehicles').get().n,1);
+const vehicle=raw.prepare('SELECT id FROM vehicles').get().id;
+assert.equal((await req('data',undefined,supply)).vehicles.length,1);
+assert.equal((await req('data',undefined,employee)).vehicles.length,1);
+const groups=await req('receipt-prefixes?scope=unit',undefined,supply);
+assert.equal(groups.total,1);assert.equal(groups.groups[0].count,2);assert.equal(groups.groups[0].prefix,'12345');
+assert.equal((await req('receipt-details?scope=unit&vehicle='+vehicle,undefined,supply)).items.length,2);
+assert.equal((await req('receipt-prefixes?scope=unit&search=12%20345',undefined,supply)).total,1);
+assert.equal((await req('receipt-prefixes?scope=unit&search=000002',undefined,supply)).groups[0].count,1);
+assert.equal((await req('receipt-prefixes?scope=unit&search=99999',undefined,supply)).total,0);
+assert.equal((await req('photos/'+receipt2,undefined,supply)).length,4);
+await req('receipt-prefixes?scope=all',undefined,supply,403);
+await req('receipt-prefixes?scope=unit',undefined,employee,403);
+assert.equal((await req('receipt-prefixes?scope=mine',undefined,employee)).groups[0].count,2);
+assert.equal((await req('receipt-prefixes?scope=all&category=paid',undefined,admin)).groups[0].count,1);
+assert.equal((await req('receipt-prefixes?scope=all&category=open',undefined,admin)).groups[0].count,1);
+await req('receipt-prefixes?scope=all&page=-1',undefined,admin,400);
+await req('vehicles',{unit_id:unit,prefix:'12-345'},admin,409);
+await req('units',{name:'Garagem B'},admin);
+const unitB=raw.prepare("SELECT id FROM units WHERE name='Garagem B'").get().id;
+await req('users',{name:'Other employee',email:'other@example.test',password:'test1234',unit_id:unitB},admin);
+const other=(await req('login',{email:'other@example.test',password:'test1234'})).token;
+await req('supply',{unit_id:unitB,material_id:m,amount:4},admin);
+const receiptB=crypto.randomUUID(),fB=form(receiptB,1);fB.set('prefix','67890');await req('receipts',fB,other);
+const vehicleB=raw.prepare("SELECT id FROM vehicles WHERE unit_id=?").get(unitB).id;
+assert.equal((await req('data',undefined,supply)).vehicles.length,1);
+assert.equal((await req('receipt-prefixes?scope=unit&unit='+unitB,undefined,supply)).total,0);
+assert.equal((await req('receipt-details?scope=unit&vehicle='+vehicleB,undefined,supply)).total,0);
+await req('photos/'+receiptB,undefined,supply,404);
+assert.equal((await req('receipt-prefixes?scope=all',undefined,admin)).total,2);
+const author=raw.prepare("SELECT id FROM users WHERE email='worker@example.test'").get().id;
+for(let i=0;i<105;i++){const id='fixture-'+i;raw.prepare('INSERT INTO vehicles VALUES(?,?,?)').run(id,unit,String(20000+i));
+raw.prepare('INSERT INTO receipts VALUES(?,?,?,?,?,?,?,?,?)').run(id,author,unit,id,String(20000+i),'[]','',Date.now(),null);}
+const firstPage=await req('receipt-prefixes?scope=unit',undefined,supply);assert.equal(firstPage.total,106);assert.equal(firstPage.groups.length,100);
+assert.equal((await req('receipt-prefixes?scope=unit&page=1',undefined,supply)).groups.length,6);
+assert.equal((await req('receipt-prefixes?scope=unit&search=20104',undefined,supply)).groups[0].prefix,'20104');
 
 await req('logout',{},employee);await req('data',undefined,employee,401);
 console.log('TOTAL',n,'API checks + database assertions');
