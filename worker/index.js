@@ -190,7 +190,7 @@ async function handle(req, env, ctx) {
     // recibos sem número de O.S.: o administrador vê todos; o funcionário, só os seus
     requests: admin ? (await q('SELECT COUNT(*) n FROM requests WHERE done=0').first()).n
       : supply ? (await q(`SELECT COUNT(*) n FROM requests WHERE done=0 AND unit_id IN (${mine})`, me.id).first()).n : 0,
-    pending: supply ? 0 : (await (admin ? q("SELECT COUNT(*) n FROM receipts WHERE os=''") : q("SELECT COUNT(*) n FROM receipts WHERE os='' AND author_id=?", me.id)).first()).n });
+    pending: supply ? (await q(`SELECT COUNT(*) n FROM receipts WHERE os='' AND unit_id IN (${mine})`,me.id).first()).n : (await (admin ? q("SELECT COUNT(*) n FROM receipts WHERE os=''") : q("SELECT COUNT(*) n FROM receipts WHERE os='' AND author_id=?", me.id)).first()).n });
   if (path === 'material' && req.method === 'POST') {
     onlyAdmin();
     if (!await q('SELECT id FROM materials WHERE id=?', body.id ?? '').first()) fail('Material não encontrado.', 404);
@@ -260,16 +260,17 @@ async function handle(req, env, ctx) {
   };
   const osText = v => { v = String(v ?? '').trim(); if (v.length > 200) fail('Número da O.S. muito longo.'); return v; };
   if (path === 'receipts' && req.method === 'POST') {
-    if (supply) fail('Este perfil apenas consulta recibos.', 403);
     const f = await req.formData(), id = need(f.get('id'), 'identificador');
+    const receiptUnit = supply ? String(f.get('unit_id') ?? '') : me.unit_id;
+    if (supply && !linked.includes(receiptUnit)) fail('Unidade fora da sua responsabilidade.', 403);
+    if (!receiptUnit) fail('Seu usuário não tem garagem.');
     if (!/^[0-9a-f-]{36}$/.test(id)) fail('Identificador inválido.');
-    const old = await q('SELECT author_id FROM receipts WHERE id=?', id).first();
-    if (old) return old.author_id === me.id ? json({ ok: true }) : fail('Identificador já usado.', 409);
+    const old = await q('SELECT author_id,unit_id FROM receipts WHERE id=?', id).first();
+    if (old) return old.author_id === me.id && old.unit_id === receiptUnit ? json({ ok: true }) : fail('Identificador já usado.', 409);
     // o funcionário digita o prefixo; se for novo na garagem dele, fica salvo para os próximos recibos
     const typed = cleanPrefix(f.get('prefix'));
     if (!typed) fail('Digite o prefixo do veículo.');
     if (typed.length > 20) fail('Prefixo muito longo.');
-    if (!me.unit_id) fail('Seu usuário não tem garagem.');
     const materials = await all('SELECT * FROM materials');
     let list; try { list = JSON.parse(f.get('items')); } catch { fail('Materiais inválidos.'); }
     // quantidade informada pelo funcionário; quantidade 0 é ignorada; repetidos somam
@@ -283,9 +284,9 @@ async function handle(req, env, ctx) {
     const items = [...qtys].map(([x, n]) => { const m = materials.find(m => m.id === x); if (!m) fail('Material inválido.'); return { id: m.id, name: m.name, measure: m.measure, quantity: n }; });
     if (!items.length) fail('Informe a quantidade de ao menos um material.');
     const photo = await readPhoto(f), os = osText(f.get('os'));   // O.S. vazia = recibo pendente
-    const find = () => q("SELECT * FROM vehicles WHERE unit_id=? AND (prefix=? COLLATE NOCASE OR (length(?)=5 AND ? GLOB '[0-9][0-9][0-9][0-9][0-9]' AND replace(replace(prefix,' ',''),'-','')=?)) ORDER BY CASE WHEN prefix=? COLLATE NOCASE THEN 0 ELSE 1 END LIMIT 1", me.unit_id, typed,typed,typed,typed,typed).first();
+    const find = () => q("SELECT * FROM vehicles WHERE unit_id=? AND (prefix=? COLLATE NOCASE OR (length(?)=5 AND ? GLOB '[0-9][0-9][0-9][0-9][0-9]' AND replace(replace(prefix,' ',''),'-','')=?)) ORDER BY CASE WHEN prefix=? COLLATE NOCASE THEN 0 ELSE 1 END LIMIT 1", receiptUnit, typed,typed,typed,typed,typed).first();
     let v = await find();
-    if (!v) { await q('INSERT OR IGNORE INTO vehicles VALUES(?,?,?)', crypto.randomUUID(), me.unit_id, typed.toUpperCase()).run(); v = await find(); }
+    if (!v) { await q('INSERT OR IGNORE INTO vehicles VALUES(?,?,?)', crypto.randomUUID(), receiptUnit, typed.toUpperCase()).run(); v = await find(); }
     if (!v) fail('Prefixo inválido.');
     await db.batch([...(photo ? [q('INSERT INTO photos VALUES(?,?)', id, photo.data)] : []),
       q('INSERT INTO receipts(id,author_id,unit_id,vehicle_id,os,items,photo,created) VALUES(?,?,?,?,?,?,?,?)', id, me.id, v.unit_id, v.id, os, JSON.stringify(items), photo ? photo.type : null, Date.now()),
@@ -297,7 +298,7 @@ async function handle(req, env, ctx) {
   // completar recibo pendente: informar o número da O.S. e/ou enviar a foto (autor ou administrador)
   if (path === 'complete' && req.method === 'POST') {
     const f = await req.formData(), r = await q('SELECT * FROM receipts WHERE id=?', String(f.get('id') ?? '')).first();
-    if (!r || !(admin || r.author_id === me.id)) fail('Recibo não encontrado.', 404);
+    if (!r || !(admin || (r.author_id === me.id && (!supply || linked.includes(r.unit_id))))) fail('Recibo não encontrado.', 404);
     if (r.paid) fail('Este recibo já foi pago.');
     const os = osText(f.get('os')) || r.os;
     if (!os) fail('Informe o número da O.S.');
@@ -409,8 +410,8 @@ async function handle(req, env, ctx) {
     if (req.method !== 'GET') fail('Método não permitido.',405);
     const scope=url.searchParams.get('scope'), filters=[], args=[];
     if(scope==='all'&&admin)filters.push("r.os<>''");
-    else if(scope==='mine'&&!supply){filters.push('r.author_id=?');args.push(me.id);}
-    else if(scope==='pending'&&!supply){filters.push("r.os=''");if(!admin){filters.push('r.author_id=?');args.push(me.id);}}
+    else if(scope==='mine'){filters.push('r.author_id=?');args.push(me.id);if(supply){filters.push(`r.unit_id IN (${mine})`);args.push(me.id);}}
+    else if(scope==='pending'){filters.push("r.os=''");if(supply){filters.push(`r.unit_id IN (${mine})`);args.push(me.id);}else if(!admin){filters.push('r.author_id=?');args.push(me.id);}}
     else if(scope==='edit'&&!admin&&!supply&&me.can_edit===1){filters.push('r.unit_id=?','r.paid IS NULL');args.push(me.unit_id);}
     else if(scope==='unit'&&(history||supply)){
       filters.push("r.os<>''");
@@ -469,7 +470,7 @@ async function handle(req, env, ctx) {
       ...await all(sel + "WHERE r.os<>'' AND r.paid IS NOT NULL ORDER BY r.paid DESC LIMIT 300")]);
     // pendentes: administrador vê todos; funcionário, só os seus
     if (scope === 'pending') {
-      if (supply) fail('Consulta inválida.');
+      if (supply) return json(await all(sel + `WHERE r.os='' AND r.unit_id IN (${mine}) ORDER BY r.created DESC LIMIT 200`,me.id));
       return json(await all(sel + "WHERE r.os='' " + (admin ? '' : 'AND r.author_id=? ') + 'ORDER BY r.created DESC LIMIT 200', ...(admin ? [] : [me.id])));
     }
     // funcionário liberado para editar O.S.: vê as O.S. da sua garagem que ainda não foram pagas
@@ -479,12 +480,12 @@ async function handle(req, env, ctx) {
     }
     if (scope === 'unit' && !history && !supply) fail('Histórico não liberado.', 403);
     // "Meus recibos" mostra também os pendentes; as demais consultas só mostram recibos que já têm número de O.S.
-    const [where, args] = scope === 'mine' ? ['WHERE r.author_id=?', [me.id]] : admin ? ["WHERE r.os<>''", []] : scope === 'unit' ? (supply ? [`WHERE r.os<>'' AND r.unit_id IN (${mine})`, [me.id]] : ["WHERE r.os<>'' AND r.unit_id=?", [me.unit_id]]) : fail('Consulta inválida.');
+    const [where, args] = scope === 'mine' ? (supply ? [`WHERE r.author_id=? AND r.unit_id IN (${mine})`,[me.id,me.id]] : ['WHERE r.author_id=?', [me.id]]) : admin ? ["WHERE r.os<>''", []] : scope === 'unit' ? (supply ? [`WHERE r.os<>'' AND r.unit_id IN (${mine})`, [me.id]] : ["WHERE r.os<>'' AND r.unit_id=?", [me.unit_id]]) : fail('Consulta inválida.');
     return json(await all(sel + where + ' ORDER BY r.created DESC LIMIT 100', ...args));
   }
   if (path.startsWith('photos/')) {
     const r = await q('SELECT * FROM receipts WHERE id=?', path.slice(7)).first();
-    if (!r || !(admin || r.author_id === me.id || (history && r.unit_id === me.unit_id) || (me.role==='EMPLOYEE' && me.can_edit===1 && !r.paid && r.unit_id===me.unit_id) || linked.includes(r.unit_id))) fail('Foto não disponível.', 404);
+    if (!r || !(admin || (!supply && r.author_id === me.id) || (!supply && history && r.unit_id === me.unit_id) || (me.role==='EMPLOYEE' && me.can_edit===1 && !r.paid && r.unit_id===me.unit_id) || linked.includes(r.unit_id))) fail('Foto não disponível.', 404);
     const o = await q('SELECT data FROM photos WHERE id=?', r.id).first(); if (!o) fail('Foto não encontrada.', 404);
     return new Response(new Uint8Array(o.data), { headers: { 'content-type': r.photo, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
   }

@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import * as I from 'lucide-react';
-import {ADMIN_GROUPS,adminGroup,adminLabel,adminSearch} from './admin-navigation';
+import {ADMIN_GROUPS,SUPPLY_GROUPS,adminGroup,adminLabel,adminSearch} from './admin-navigation';
 import {GARAGE_BRANDING,orderedGarages} from './garage-branding';
 import {GARAGE_LOGOS} from './garage-brand-assets';
 
@@ -24,8 +24,8 @@ export default function AdminWorkspace({children,data,page,unitName,items,naviga
  const go=(next:string)=>{if(mobileOpen)close();setSearch('');navigate(next);window.scrollTo({top:0,behavior:'auto'})};
  const toggle=()=>{if(desktop){setCollapsed(v=>!v);setSearch('')}else setDrawer(v=>!v)};
  const icons=new Map(items.map(([name,Icon])=>[name,Icon]));
- const q=adminSearch(search);
- const groups=ADMIN_GROUPS.map(g=>({...g,pages:g.pages.filter(p=>(p===''||icons.has(p))&&(!q||adminSearch(g.title+' '+p+' '+adminLabel(p)).includes(q)))})).filter(g=>g.pages.length);
+ const q=adminSearch(search),supply=data.me.role==='SUPPLY',roleLabel=supply?'Responsável pelas garagens':'Administrador';
+ const groups=(supply?SUPPLY_GROUPS:ADMIN_GROUPS).map(g=>({...g,pages:g.pages.filter(p=>(p===''||icons.has(p))&&(!q||adminSearch(g.title+' '+p+' '+adminLabel(p)).includes(q)))})).filter(g=>g.pages.length);
  const badge=(p:string)=>p==='OS pendentes'?data.pending:p==='Pedidos de material'?data.requests:0;
  const showSidebar=desktop||mobileOpen;
  return <div className={'admin-workspace'+(desktop&&collapsed?' admin-collapsed':'')}>
@@ -40,26 +40,26 @@ export default function AdminWorkspace({children,data,page,unitName,items,naviga
     })}</section>)}
     {!groups.length&&<p className="admin-nav-empty">Nenhum menu encontrado.</p>}
    </nav>
-   <div className="admin-nav-footer"><div className="admin-nav-account"><I.UserRound size={19}/><div><strong>{data.me.name}</strong><small>Administrador</small></div></div><button type="button" className="admin-nav-link" onClick={leave} title="Sair" aria-label="Sair"><I.LogOut size={19}/><span className="admin-nav-label">Sair</span></button><small className="admin-nav-version">Versão 0.8.4</small></div>
+   <div className="admin-nav-footer"><div className="admin-nav-account"><I.UserRound size={19}/><div><strong>{data.me.name}</strong><small>{roleLabel}</small></div></div><button type="button" className="admin-nav-link" onClick={leave} title="Sair" aria-label="Sair"><I.LogOut size={19}/><span className="admin-nav-label">Sair</span></button><small className="admin-nav-version">Versão 0.8.5</small></div>
   </aside>}
   <div className="admin-content" inert={mobileOpen}>
    <header className="admin-header"><div className="admin-header-left">
     <button type="button" className="admin-menu-toggle" ref={menuButton} onClick={toggle} aria-controls="admin-navigation" aria-expanded={desktop?!collapsed:drawer} aria-label={desktop?(collapsed?'Expandir menu lateral':'Recolher menu lateral'):'Abrir menu lateral'} title={desktop?(collapsed?'Expandir menu lateral':'Recolher menu lateral'):'Abrir menu lateral'}>{desktop?(collapsed?<I.PanelLeftOpen size={21}/>:<I.PanelLeftClose size={21}/>):<I.Menu size={22}/>}<span>Menu</span></button>
     <div className="admin-breadcrumb"><small>{adminGroup(page)}</small><strong>{adminLabel(page)}</strong></div></div>
-    <div className="admin-header-right">{unitName&&<span className="admin-unit-pill"><I.Warehouse size={15}/>{unitName}</span>}<button type="button" className="admin-notification" onClick={()=>go('OS pendentes')} aria-label={'Consultar O.S. pendentes: '+data.pending} title="Consultar O.S. pendentes"><I.Bell size={20}/>{data.pending>0&&<b>{data.pending}</b>}</button><div className="admin-header-user"><I.UserRound size={18}/><span>{data.me.name}<small>Administrador</small></span></div></div>
+    <div className="admin-header-right">{unitName&&<span className="admin-unit-pill"><I.Warehouse size={15}/>{unitName}</span>}<button type="button" className="admin-notification" onClick={()=>go('OS pendentes')} aria-label={'Consultar O.S. pendentes: '+data.pending} title="Consultar O.S. pendentes"><I.Bell size={20}/>{data.pending>0&&<b>{data.pending}</b>}</button><div className="admin-header-user"><I.UserRound size={18}/><span>{data.me.name}<small>{roleLabel}</small></span></div></div>
    </header>
    <main className="admin-main">{children}</main>
   </div>
  </div>
 }
 
-export function GarageCards({data,onSelect,onOpen,compact=false}:{data:any;onSelect:(id:string)=>void;onOpen?:(id:string,page:string)=>void;compact?:boolean}){
+export function GarageCards({data,onSelect,onOpen,compact=false,showShortages=false}:{data:any;onSelect:(id:string)=>void;onOpen?:(id:string,page:string)=>void;compact?:boolean;showShortages?:boolean}){
  return <div className={'admin-garage-cards'+(compact?' compact':'')}>
- {orderedGarages(data.units).map(u=>{const brand=GARAGE_BRANDING[u.id],count=data.vehicles.filter((v:any)=>v.unit_id===u.id).length;
+ {orderedGarages(data.units).map(u=>{const brand=GARAGE_BRANDING[u.id],count=data.vehicles.filter((v:any)=>v.unit_id===u.id).length,missing=showShortages?data.materials.filter((m:any)=>Number(data.stock.find((s:any)=>s.unit_id===u.id&&s.material_id===m.id)?.qty??0)<=0).length:0;
  return <article className="admin-garage-card" key={u.id}><button type="button" className="garage-card-main" onClick={()=>onSelect(u.id)} aria-label={'Abrir garagem '+(brand?.label||u.name)}>
   <span className="garage-cover">{brand?<img src={GARAGE_LOGOS[brand.logo]} alt={brand.logo==='transwolff'?'Transwolff':brand.label}/>:<I.Warehouse size={46}/>}</span>
-  <span className="garage-card-info"><strong>{brand?.label||u.name}</strong>{brand?.operator&&<small>{brand.operator}</small>}<span className="garage-meta">{brand&&<span>Área {brand.area} · {brand.lot}</span>}{brand&&<span>Prefixos {brand.prefix}xxx</span>}</span><span className="garage-card-count"><I.Bus size={16}/><b>{count.toLocaleString('pt-BR')}</b> veículos cadastrados<I.ChevronRight className="garage-arrow" size={17}/></span></span>
- </button>{onOpen&&<div className="garage-card-actions"><button type="button" onClick={()=>onOpen(u.id,'Recibos / O.S.')}><I.ReceiptText size={15}/> O.S.</button><button type="button" onClick={()=>onOpen(u.id,'Estoque por unidade')}><I.Boxes size={15}/> Estoque</button></div>}</article>})}
+  <span className="garage-card-info"><strong>{brand?.label||u.name}</strong>{brand?.operator&&<small>{brand.operator}</small>}<span className="garage-meta">{brand&&<span>Área {brand.area} · {brand.lot}</span>}{brand&&<span>Prefixos {brand.prefix}xxx</span>}</span><span className="garage-card-count"><I.Bus size={16}/><b>{count.toLocaleString('pt-BR')}</b> veículos cadastrados<I.ChevronRight className="garage-arrow" size={17}/></span>{showShortages&&<small>{missing} materiais em falta</small>}</span>
+ </button>{onOpen&&<div className="garage-card-actions"><button type="button" onClick={()=>onOpen(u.id,data.me.role==='SUPPLY'?'Consulta de O.S.':'Recibos / O.S.')}><I.ReceiptText size={15}/> O.S.</button><button type="button" onClick={()=>onOpen(u.id,'Estoque por unidade')}><I.Boxes size={15}/> Estoque</button></div>}</article>})}
  {!data.units.length&&<p>Nenhuma garagem cadastrada.</p>}
  </div>
 }
@@ -72,4 +72,10 @@ export function AdminDashboard({data,navigate,setGarage}:any){
  <section><h2>Indicadores operacionais</h2><div className="admin-metrics">{metrics.map(({name,value,icon:Icon,page})=><button type="button" key={name} onClick={()=>navigate(page)} className="admin-metric"><span><Icon size={19}/>{name}</span><strong>{Number(value||0).toLocaleString('pt-BR')}</strong><small>Consultar <I.ArrowUpRight size={13}/></small></button>)}</div></section>
  <section><h2>Acesso rápido</h2><div className="admin-shortcuts">{shortcuts.map(({name,description,icon:Icon,page})=><button key={name} type="button" onClick={()=>navigate(page)}><Icon size={23}/><span><strong>{name}</strong><small>{description}</small></span><I.ChevronRight size={17}/></button>)}</div></section>
 </div>
+}
+
+export function SupplyDashboard({data,navigate,setGarage}:any){
+ return <div className="admin-dashboard"><div className="admin-welcome"><div><span>GESTÃO OPERACIONAL</span><h1>Minhas garagens</h1><p>Consulte estoque, faltas e ordens de serviço das unidades sob sua responsabilidade.</p></div><div className="admin-welcome-icon"><I.Warehouse size={40}/></div></div>
+ <section className="admin-garages"><div className="admin-section-heading"><div><h2>Garagens autorizadas</h2><p>Toque na garagem para consultar seus adesivos e faltas.</p></div></div><GarageCards data={data} showShortages onSelect={id=>setGarage(id,'Estoque por unidade')} onOpen={setGarage}/></section>
+ <section><h2>Acesso rápido</h2><div className="admin-shortcuts">{[['Enviar recibo',I.Camera],['Faltas das unidades',I.AlertTriangle],['Registrar fornecimento',I.Truck],['Pedidos de material',I.Package],['Frota por garagem',I.Bus],['Layouts dos ônibus',I.BookOpen]].map(([name,Icon]:any)=><button key={name} type="button" onClick={()=>navigate(name)}><Icon size={23}/><span><strong>{name}</strong></span><I.ChevronRight size={17}/></button>)}</div></section></div>
 }

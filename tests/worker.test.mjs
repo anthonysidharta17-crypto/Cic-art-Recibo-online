@@ -99,5 +99,17 @@ const firstPage=await req('receipt-prefixes?scope=unit',undefined,supply);assert
 assert.equal((await req('receipt-prefixes?scope=unit&page=1',undefined,supply)).groups.length,6);
 assert.equal((await req('receipt-prefixes?scope=unit&search=20104',undefined,supply)).groups[0].prefix,'20104');
 
+// Supplier receipt creation: unit authorization, no duplicate consumption, financial separation.
+const supplierId=crypto.randomUUID(),sf=form(supplierId,1);sf.set('unit_id',unit);sf.set('os','');
+await req('receipts',sf,supply);await req('receipts',sf,supply);
+assert.equal(raw.prepare('SELECT qty FROM stock WHERE unit_id=? AND material_id=?').get(unit,m).qty,0);
+assert.equal(raw.prepare('SELECT unit_id FROM receipts WHERE id=?').get(supplierId).unit_id,unit);
+assert.equal((await req('receipt-prefixes?scope=mine',undefined,supply)).total,1);
+assert.equal((await req('receipt-prefixes?scope=pending',undefined,supply)).total,1);
+const denied=form(crypto.randomUUID(),1);denied.set('unit_id',unitB);await req('receipts',denied,supply,403);
+await req('receipts',form(crypto.randomUUID(),1),supply,403);
+await req('pay',{ids:[supplierId]},supply,403);
+const finish=new FormData();finish.set('id',supplierId);finish.set('os','SUP-001');await req('complete',finish,supply);
+assert.equal((await req('receipt-prefixes?scope=pending',undefined,supply)).total,0);
 await req('logout',{},employee);await req('data',undefined,employee,401);
 console.log('TOTAL',n,'API checks + database assertions');
