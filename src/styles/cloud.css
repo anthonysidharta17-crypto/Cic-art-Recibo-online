@@ -71,3 +71,6 @@ body{margin:0;background:#080b12}.c{box-sizing:border-box;max-width:520px;min-he
 }
 @media(max-width:359px){.admin-garage-cards{grid-template-columns:1fr}.admin-breadcrumb small{display:none}.admin-menu-toggle span{display:none}.admin-header-user{display:none}.admin-section-heading{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.admin-workspace *{transition:none!important;animation:none!important}}
+
+/* Submenu operacional por garagem, sem misturar unidades. */
+.supply-nav-unit{margin:4px 0}.supply-nav-logo{width:28px;height:25px;border-radius:4px;background:white;object-fit:contain;flex:none;padding:2px}.supply-nav-submenu{margin:4px 0 8px 16px;padding-left:8px;border-left:1px solid #43516a;display:grid;gap:2px}.supply-nav-submenu .admin-nav-link{font-size:12px;padding:9px 7px;min-height:36px}.supply-chevron{flex:none;transition:transform .15s}.supply-chevron.open{transform:rotate(180deg)}.supply-garage-heading>img{width:96px;height:66px;object-fit:contain;background:white;border-radius:8px;padding:8px;flex:none}

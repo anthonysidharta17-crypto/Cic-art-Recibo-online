@@ -14,7 +14,7 @@ try{
   const output=ts.transpileModule(content,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
   writeFileSync(join(tmp,target),output);
  }
- const {default:Workspace,AdminDashboard,GarageCards,SupplyDashboard}=await import(pathToFileURL(join(tmp,'AdminWorkspace.mjs')).href);
+ const {default:Workspace,AdminDashboard,GarageCards,SupplyDashboard,SupplyGarage}=await import(pathToFileURL(join(tmp,'AdminWorkspace.mjs')).href);
  const {GARAGE_BRANDING}=await import(pathToFileURL(join(tmp,'garage-branding.mjs')).href);
  const {ADMIN_GROUPS,SUPPLY_GROUPS,adminLabel}=await import(pathToFileURL(join(tmp,'admin-navigation.mjs')).href);
  const units=Object.entries(GARAGE_BRANDING).map(([id,b])=>({id,name:b.label}));
@@ -37,7 +37,10 @@ try{
  const sd={...data,me:{id:'supply',name:'Responsável teste',role:'SUPPLY'},units:[units[0]],materials:[{id:'m',name:'Adesivo'}],stock:[]};
  const si=SUPPLY_GROUPS.flatMap(g=>g.pages).filter(Boolean).map(p=>[p,I.Bus]);
  const sh=renderToStaticMarkup(React.createElement(Workspace,{data:sd,page:'',items:si,navigate:noop,leave:noop},React.createElement(SupplyDashboard,{data:sd,navigate:noop,setGarage:noop})));
- assert.match(sh,/Responsável pelas garagens/);assert.match(sh,/Enviar recibo/);assert.match(sh,/1 materiais em falta/);assert.ok(!sh.includes('Cobranças'));assert.ok(!sh.includes('Materiais e preços'));assert.ok(!sh.includes('Auto Bless'));
+ assert.match(sh,/Responsável pelas garagens/);assert.match(sh,/Minhas garagens/);assert.ok(!sh.includes('Enviar recibo'));assert.match(sh,/1 materiais em falta/);assert.ok(!sh.includes('Cobranças'));assert.ok(!sh.includes('Materiais e preços'));assert.ok(!sh.includes('Auto Bless'));
+ const selected=renderToStaticMarkup(React.createElement(Workspace,{data:sd,page:'Garagem',unitId:units[0].id,unitName:units[0].name,items:si,navigate:noop,openGarage:noop,leave:noop},React.createElement(SupplyGarage,{data:sd,unit:units[0].id,items:si,navigate:noop,back:noop})));
+ assert.match(selected,/Opções da garagem/);assert.match(selected,/aria-expanded="true"/);assert.match(selected,/Enviar recibo/);assert.match(selected,/Faltas de adesivos/);assert.ok(!selected.includes('Auto Bless'));assert.ok(!selected.includes('Cobranças'));
+ desktop=false;const mobile=renderToStaticMarkup(React.createElement(Workspace,{data:sd,page:'Garagem',unitId:units[0].id,items:si,navigate:noop,leave:noop},React.createElement(SupplyGarage,{data:sd,unit:units[0].id,items:si,navigate:noop,back:noop})));assert.match(mobile,/Abrir menu lateral/);assert.match(mobile,/Enviar recibo/);assert.match(mobile,/Voltar às garagens/);
  const empty=renderToStaticMarkup(React.createElement(GarageCards,{data:{...data,units:[]},onSelect:noop}));assert.match(empty,/Nenhuma garagem cadastrada/);
  console.log('PASS administrative UI render: desktop expanded, collapsed, mobile closed, dynamic garage cards, brand assets, empty state');
 }finally{rmSync(tmp,{recursive:true,force:true})}
