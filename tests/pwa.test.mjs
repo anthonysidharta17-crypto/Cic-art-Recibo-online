@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {PNG} from 'pngjs';
+const m=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'));assert.equal(m.name,'App da CIC ART');assert.equal(m.display,'standalone');assert.equal(m.scope,'/');assert.equal(m.start_url,'/');
+for(const i of m.icons){const p=PNG.sync.read(readFileSync('public'+i.src));const [w,h]=i.sizes.split('x').map(Number);assert.equal(p.width,w);assert.equal(p.height,h)}
+const html=readFileSync('index.html','utf8');assert.ok(html.includes('href="/manifest.webmanifest"'));assert.ok(html.includes('og:title" content="App da CIC ART"'));assert.ok(html.includes('og:image'));assert.ok(html.includes('apple-touch-icon'));
+const sw=readFileSync('public/sw.js','utf8');assert.ok(sw.includes("u.pathname.startsWith('/api/')"));assert.ok(sw.includes("addEventListener('push'"));
+const install=readFileSync('src/InstallApp.tsx','utf8');assert.ok(install.includes('beforeinstallprompt'));assert.ok(install.includes('await event.prompt()'));assert.ok(install.includes('!installed&&pending&&'));assert.ok(install.includes('https://wa.me/?text='));
+console.log('PASS PWA manifest, dimensões dos ícones, metadados de compartilhamento, instalação nativa e proteção de cache');

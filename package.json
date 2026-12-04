@@ -1,11 +1,11 @@
 {
   "name": "cic-art-app",
   "private": true,
-  "version": "0.8.6",
+  "version": "0.8.7",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && node tests/worker.test.mjs && node tests/admin-ui.test.mjs && vite build",
+    "build": "node scripts/pwa-icons.mjs && node tests/pwa.test.mjs && tsc --noEmit && node tests/worker.test.mjs && node tests/admin-ui.test.mjs && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test:api": "node tests/worker.test.mjs",
     "test:admin": "node tests/admin-navigation.test.mjs && node tests/admin-ui.test.mjs"
@@ -22,7 +22,8 @@
   "devDependencies": {
     "wrangler": "^4.45.0",
     "@types/react": "~19.1.0",
-    "@types/react-dom": "~19.1.0"
+    "@types/react-dom": "~19.1.0",
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0"
   }
 }
-

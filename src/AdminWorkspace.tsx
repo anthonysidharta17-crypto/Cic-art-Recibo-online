@@ -41,7 +41,7 @@ export default function AdminWorkspace({children,data,page,unitId,unitName,items
     })}</section>)}
     {!groups.length&&<p className="admin-nav-empty">Nenhum menu encontrado.</p>}</>}
    </nav>
-   <div className="admin-nav-footer"><div className="admin-nav-account"><I.UserRound size={19}/><div><strong>{data.me.name}</strong><small>{roleLabel}</small></div></div><button type="button" className="admin-nav-link" onClick={leave} title="Sair" aria-label="Sair"><I.LogOut size={19}/><span className="admin-nav-label">Sair</span></button><small className="admin-nav-version">Versão 0.8.6</small></div>
+   <div className="admin-nav-footer"><div className="admin-nav-account"><I.UserRound size={19}/><div><strong>{data.me.name}</strong><small>{roleLabel}</small></div></div><button type="button" className="admin-nav-link" onClick={leave} title="Sair" aria-label="Sair"><I.LogOut size={19}/><span className="admin-nav-label">Sair</span></button><small className="admin-nav-version">Versão 0.8.7</small></div>
   </aside>}
   <div className="admin-content" inert={mobileOpen}>
    <header className="admin-header"><div className="admin-header-left">

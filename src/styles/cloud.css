@@ -74,3 +74,5 @@ body{margin:0;background:#080b12}.c{box-sizing:border-box;max-width:520px;min-he
 
 /* Submenu operacional por garagem, sem misturar unidades. */
 .supply-nav-unit{margin:4px 0}.supply-nav-logo{width:28px;height:25px;border-radius:4px;background:white;object-fit:contain;flex:none;padding:2px}.supply-nav-submenu{margin:4px 0 8px 16px;padding-left:8px;border-left:1px solid #43516a;display:grid;gap:2px}.supply-nav-submenu .admin-nav-link{font-size:12px;padding:9px 7px;min-height:36px}.supply-chevron{flex:none;transition:transform .15s}.supply-chevron.open{transform:rotate(180deg)}.supply-garage-heading>img{width:96px;height:66px;object-fit:contain;background:white;border-radius:8px;padding:8px;flex:none}
+
+.cic-app-install{display:grid;gap:10px;border-top:1px solid #3a4b63;padding:16px 0;margin:16px 0 0;text-align:center}.cic-app-install p{font-size:12px;line-height:1.5;color:#aebfd6;margin:0}.c .cic-app-install button,.cic-share-app{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:700}.cic-share-app{background:#176b45;color:#fff}.cic-share-app:hover{background:#207b53}
